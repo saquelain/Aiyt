@@ -29,16 +29,16 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 
 | exp | format | publish (UTC) | title | views @24h | views @48h | notes |
 |---|---|---|---|---|---|---|
-| D1-1 | marble_race | 10-22 20:50 | Marble race: comment your color 👇 | | | 20s, 13 lead changes |
-| D1-2 | emoji_math | 10-22 22:30 | Most people get this WRONG 😳 | | | answer 45 (3+7×6) |
-| D1-3 | odd_emoji | 10-23 00:30 | Can you find the different emoji? 🔍 | | | 3 levels, 22s |
-| D1-4 | afterimage | 10-23 02:30 | Stare at the dot for 15 seconds… 🤯 | | | Indian flag |
-| D1-5 | stop_timer | 10-23 04:30 | Pause at exactly 7.16 ⏱️ (I bet you can't) | | | 9s, loops |
-| D1-6 | color_word | 10-23 06:30 | Only 1% can finish this brain test 😵 | | | 16 words |
-| D2-3 | stop_timer | 10-23 09:30 | Stop the timer at 10.30 😤 | | | faster: speed 1.5 |
-| D2-6 | color_word | 10-23 12:00 | Your brain will glitch at the end 🧠 | | | shorter: 12 words, 15s |
-| D2-2 | emoji_math | 10-23 14:00 | Sirf 1% log solve kar paate hain 🧠 | | | NEW: Hinglish, India prime time |
-| D2-4 | odd_emoji | 10-23 16:00 | Alag emoji dhundo 👀 Level 3 impossible hai | | | NEW: Hinglish, India prime time |
+| D1-1 | marble_race | 10-22 20:50 | Marble race: comment your color 👇 | 4 (at 40 days) | | 20s, 13 lead changes |
+| D1-2 | emoji_math | 10-22 22:30 | Most people get this WRONG 😳 | 5 (at 40 days) | | answer 45 (3+7×6) |
+| D1-3 | odd_emoji | 10-23 00:30 | Can you find the different emoji? 🔍 | 3 (at 40 days) | | 3 levels, 22s |
+| D1-4 | afterimage | 10-23 02:30 | Stare at the dot for 15 seconds… 🤯 | 14 (at 40 days) | | Indian flag |
+| D1-5 | stop_timer | 10-23 04:30 | Pause at exactly 7.16 ⏱️ (I bet you can't) | 15 (at 40 days) | | 9s, loops |
+| D1-6 | color_word | 10-23 06:30 | Only 1% can finish this brain test 😵 | 1 (at 40 days) | | 16 words |
+| D2-3 | stop_timer | 10-23 09:30 | Stop the timer at 10.30 😤 | 26 (at 40 days) | | faster: speed 1.5 |
+| D2-6 | color_word | 10-23 12:00 | Your brain will glitch at the end 🧠 | 5 (at 40 days) | | shorter: 12 words, 15s |
+| D2-2 | emoji_math | 10-23 14:00 | Sirf 1% log solve kar paate hain 🧠 | 0 (at 40 days) | | NEW: Hinglish, India prime time |
+| D2-4 | odd_emoji | 10-23 16:00 | Alag emoji dhundo 👀 Level 3 impossible hai | 1 (at 40 days) | | NEW: Hinglish, India prime time |
 | X-1717 | stop_timer | 12-02 08:49 | Pause at exactly 17.17 ⏱️ (I bet you can't) | 1,252+ | | **winner**; uploaded outside the pipeline |
 | D3-1 | stop_timer | 12-02 19:30 | Pause at exactly 13.13 ⏱️ (I bet you can't) | | | repeating-digit target, winning title |
 | D3-5 | afterimage | 12-02 22:30 | Your brain will see colors that aren't there 😳 | | | explore: Japan flag |
