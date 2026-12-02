@@ -39,14 +39,20 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D2-6 | color_word | 10-23 12:00 | Your brain will glitch at the end 🧠 | | | shorter: 12 words, 15s |
 | D2-2 | emoji_math | 10-23 14:00 | Sirf 1% log solve kar paate hain 🧠 | | | NEW: Hinglish, India prime time |
 | D2-4 | odd_emoji | 10-23 16:00 | Alag emoji dhundo 👀 Level 3 impossible hai | | | NEW: Hinglish, India prime time |
-| D2-1 | marble_race | not uploaded | | | | hit upload cap; re-make with the same seed (31) to post |
-| D2-5 | afterimage | not uploaded | | | | hit upload cap; landscape scene, seed 35 |
+| X-1717 | stop_timer | 12-02 08:49 | Pause at exactly 17.17 ⏱️ (I bet you can't) | 1,252+ | | **winner**; uploaded outside the pipeline |
+| D3-1 | stop_timer | 12-02 19:30 | Pause at exactly 13.13 ⏱️ (I bet you can't) | | | repeating-digit target, winning title |
+| D3-5 | afterimage | 12-02 22:30 | Your brain will see colors that aren't there 😳 | | | explore: Japan flag |
+| D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | | | repeating digits, faster (2.2×) |
+| D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | | | title test: different hook, random target |
+| D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | | | x.99 target, slower (1.3×) |
 
 ## What the data says so far
 
 - 10-23 07:40 UTC (videos 1–11h old): D1-1 marble_race 3 views, all other day-1 Shorts 0. Too early to judge. Note: brand-new Shorts on this channel are getting almost no first-hour impressions, so distribution is the bottleneck, not just the format.
 
 - 12-02 (public RSS feed, the API login was broken): all three `stop_timer` Shorts are the channel's top three: 17.17 → 1,264, 10.30 (D2-3) → 26, 7.16 (D1-5) → 15. Next best: afterimage 14. Everything else is 0–7. **stop_timer is the winning format**: about 9s, loops, a clear challenge, comment bait ("I got it!"). Give it most slots, varying target, speed, colours and title, and keep 1–2 slots for exploring.
+
+- 12-02 18:00 UTC via API: 17.17 Short 1,252 views / 22 likes. Every other format stayed at 0–14 after 40 days, so those formats get almost no distribution here. Plan from now on: **4 of 6 daily slots go to stop_timer variations** (target style: repeating digits like 13.13 vs x.99 vs random; speed; colour; title wording), with 1–2 exploration slots. Day 3 tests whether repeating-digit targets plus the exact winning title wording reproduce the hit.
 
 ## Ideas queue (try when a slot frees up)
 

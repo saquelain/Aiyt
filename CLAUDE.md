@@ -1,6 +1,6 @@
 # Shorts loop playbook
 
-Goal: the YouTube channel **delulu content** gets a Short to **1,000 views by 2026-11-01** (10 days from 2026-10-22), then keeps finding what works. The owner gave full freedom over format, topic and language. Everything runs in the cloud; the owner's Mac is not involved. Commit and push straight to `main`.
+Goal: grow the YouTube channel **delulu content**. The first target (one Short past 1,000 views) was hit on 2026-12-02 by a `stop_timer` Short ("Pause at exactly 17.17"). Now: make more Shorts reach 1,000+ by exploiting what works and keep exploring. The owner gave full freedom over format, topic and language. Everything runs in the cloud; the owner's Mac is not involved. Commit and push straight to `main`.
 
 ## Every run
 
@@ -25,7 +25,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `emoji_math` | emoji equations, last line mixes + and × | `think` |
 | `odd_emoji` | find the odd emoji, 3 levels | `think` |
 | `afterimage` | stare at the dot, inverted picture turns into colour | `scene` (india, france, japan, brazil, landscape, rainbow), `stare` |
-| `stop_timer` | pause at exactly X.XX stopwatch | `speed`, `run` |
+| `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run` |
 | `color_word` | Stroop test: say the colour not the word | `words`, `first`, `last` |
 
 ## Hard rules

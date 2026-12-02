@@ -19,11 +19,20 @@ def make(out, seed=1, **opts):
     fps = 30
     speed = float(opts.get("speed", 1.35))      # timer seconds per real second
     run = float(opts.get("run", 8.0))           # real seconds of counting
+    if "target" in opts:
+        # a chosen target (e.g. 17.17): nudge the speed so one frame shows it exactly,
+        # and stop the clock with the target about 80% of the way through
+        target = round(float(opts["target"]), 2)
+        n = round(target * fps / speed)
+        speed = target * fps / n
+        run = n / fps / 0.8
+    else:
+        end_value = run * speed
+        # target must land on a displayed frame value
+        frame_vals = [round(fi / fps * speed, 2) for fi in range(int(run * fps))]
+        candidates = [v for v in frame_vals if 0.55 * end_value < v < 0.95 * end_value]
+        target = rng.choice(candidates)
     end_value = run * speed
-    # target must land on a displayed frame value
-    frame_vals = [round(fi / fps * speed, 2) for fi in range(int(run * fps))]
-    candidates = [v for v in frame_vals if 0.55 * end_value < v < 0.95 * end_value]
-    target = rng.choice(candidates)
     hue = rng.random()
     dur = run + 1.2
 
