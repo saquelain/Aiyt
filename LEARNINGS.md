@@ -1,5 +1,7 @@
 # Learnings
 
+> **2026-12-02: first Short past 1,000 views.** "Pause at exactly 17.17 ⏱ (I bet you can't)" (`stop_timer`, youtube.com/shorts/erRiRU7p8sY) was published 12-02 08:49 UTC and had 1,264 views by that afternoon (the owner saw ~1.7k). It isn't in manifest.jsonl: no session or scheduled run recorded uploading it.
+
 Read this before every run. Add to it after every run.
 
 ## Rules (mistakes already made; never repeat them)
@@ -14,7 +16,7 @@ Read this before every run. Add to it after every run.
 8. Several `run.py make` running in parallel used to race on `manifest.jsonl`. It now takes a file lock; keep it.
 9. Always check that a puzzle's printed answer is correct (emoji_math computes it with `eval` of the same expression it draws). Recheck after any change to the question order.
 10. **YouTube caps uploads per channel**, separately from the API quota. On 10-23 the 5th upload failed with `uploadLimitExceeded` after 10 uploads in about 12 hours. Keep batches 24h apart (the daily run does) and never more than 6 in a rolling 24h. Phone-verifying the channel (youtube.com/verify) raises the cap.
-11. Scheduled runs read the login from the environment's `YT_TOKEN_JSON`, not from any session's files. On 10-22/23 the env still had the dead August token, so both scheduled runs stopped at `invalid_grant`.
+11. Scheduled runs read the login from the environment's `YT_TOKEN_JSON` (plus `YT_REFRESH_TOKEN` if the JSON lacks one), not from any session's files. The env had a token with no refresh_token, so **every scheduled run from 10-23 to 12-02 stopped at login**: 40 days with no uploads. If a run hits an auth error, say so loudly to the owner.
 12. Everything visible must stay above y≈1500, including countdown numbers and end text. odd_emoji and emoji_math broke this on day 1 and were moved up on day 2.
 
 ## Baseline (before this pipeline)
@@ -43,6 +45,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 ## What the data says so far
 
 - 10-23 07:40 UTC (videos 1–11h old): D1-1 marble_race 3 views, all other day-1 Shorts 0. Too early to judge. Note: brand-new Shorts on this channel are getting almost no first-hour impressions, so distribution is the bottleneck, not just the format.
+
+- 12-02 (public RSS feed, the API login was broken): all three `stop_timer` Shorts are the channel's top three: 17.17 → 1,264, 10.30 (D2-3) → 26, 7.16 (D1-5) → 15. Next best: afterimage 14. Everything else is 0–7. **stop_timer is the winning format**: about 9s, loops, a clear challenge, comment bait ("I got it!"). Give it most slots, varying target, speed, colours and title, and keep 1–2 slots for exploring.
 
 ## Ideas queue (try when a slot frees up)
 
