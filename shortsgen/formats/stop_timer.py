@@ -13,9 +13,21 @@ TITLES = [
     "Try to pause at {target} 👀",
 ]
 
+# on-screen text per language (hi = Hinglish, Latin script so Cairo can draw it)
+STR = {
+    "en": {"head": "PAUSE AT EXACTLY", "hint": "screenshot it or it didn't happen", "miss": "Missed it? Try again"},
+    "hi": {"head": "EXACTLY YAHAN ROKO", "hint": "screenshot lo, warna koi nahi maanega", "miss": "Miss ho gaya? Phir try karo"},
+}
+TITLES_HI = [
+    "Exactly {target} pe rok ke dikhao ⏱️ (99% fail)",
+    "{target} pe pause karo 😤 sirf 1% kar paate hain",
+]
+
 
 def make(out, seed=1, **opts):
     rng = random.Random(seed)
+    lang = opts.get("lang", "en")
+    S = STR[lang]
     fps = 30
     speed = float(opts.get("speed", 1.35))      # timer seconds per real second
     run = float(opts.get("run", 8.0))           # real seconds of counting
@@ -51,7 +63,7 @@ def make(out, seed=1, **opts):
         t = fi / fps
         val = min(end_value, round(t * speed, 2)) if t < run else end_value
         bg(ctx, (0.03, 0.03, 0.06))
-        text(ctx, "PAUSE AT EXACTLY", W / 2, 330, 76, outline=8)
+        text(ctx, S["head"], W / 2, 330, 76, outline=8)
         text(ctx, f"{target:.2f}", W / 2, 520, 190, col=acc, outline=12)
         # stopwatch face
         cx, cy, R = W / 2, 1030, 330
@@ -69,18 +81,19 @@ def make(out, seed=1, **opts):
         col = (0.3, 1, 0.4) if hit else (1, 1, 1)
         text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=col, outline=10, font="DejaVu Sans Mono")
         if t >= run:
-            rrect(ctx, 90, 1440, W - 180, 170, 40)
+            rrect(ctx, 90, 1375, W - 180, 120, 36)
             ctx.set_source_rgba(1, 0.25, 0.3, 0.9)
             ctx.fill()
-            text(ctx, "Missed it? Try again", W / 2, 1550, 70, outline=6)
+            text(ctx, S["miss"], W / 2, 1458, 54 if lang != "en" else 62, outline=6)
         else:
-            text(ctx, "screenshot it or it didn't happen", W / 2, 1520, 44, col=(0.75, 0.75, 0.8), outline=4)
+            text(ctx, S["hint"], W / 2, 1440, 44, col=(0.75, 0.75, 0.8), outline=4)
         v.emit()
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"target": target, "speed": speed, "run": run},
-        "title": rng.choice(TITLES).format(target=f"{target:.2f}"),
+        "params": {"target": target, "speed": speed, "run": run, "lang": lang},
+        "title": rng.choice(TITLES_HI if lang == "hi" else TITLES).format(target=f"{target:.2f}"),
+        "lang": lang,
         "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "try not to",
                  "challenge", "reflex test"],
         "hashtags": "#shorts #challenge #stopwatch #reactiontest #pausechallenge",

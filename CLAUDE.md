@@ -25,7 +25,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `emoji_math` | emoji equations, last line mixes + and × | `think` |
 | `odd_emoji` | find the odd emoji, 3 levels | `think` |
 | `afterimage` | stare at the dot, inverted picture turns into colour | `scene` (india, france, japan, brazil, landscape, rainbow), `stare` |
-| `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run` |
+| `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run`, `lang` (en, hi = Hinglish) |
 | `color_word` | Stroop test: say the colour not the word | `words`, `first`, `last` |
 
 ## Hard rules

@@ -18,6 +18,8 @@ Read this before every run. Add to it after every run.
 10. **YouTube caps uploads per channel**, separately from the API quota. On 10-23 the 5th upload failed with `uploadLimitExceeded` after 10 uploads in about 12 hours. Keep batches 24h apart (the daily run does) and never more than 6 in a rolling 24h. Phone-verifying the channel (youtube.com/verify) raises the cap.
 11. Scheduled runs read the login from the environment's `YT_TOKEN_JSON` (plus `YT_REFRESH_TOKEN` if the JSON lacks one), not from any session's files. The env had a token with no refresh_token, so **every scheduled run from 10-23 to 12-02 stopped at login**: 40 days with no uploads. If a run hits an auth error, say so loudly to the owner. **It happened again on 12-03/12-04**: the 12-02 session's working login never reached the scheduled environment (YT_TOKEN_JSON still has no refresh_token, YT_REFRESH_TOKEN unset). A working login in one session does not mean the scheduled env is fixed. Also, youtube.com bot-blocks this container (google.com/sorry), so there is no public fallback for stats.
 12. Everything visible must stay above y≈1500, including countdown numbers and end text. odd_emoji and emoji_math broke this on day 1 and were moved up on day 2.
+13. stop_timer's end box ("Missed it? Try again") and hint line used to sit at y≈1440–1610, below the y=1500 line (Rule 12 broken in the format that wins). On 12-04 they moved to y≤1495. Longer translated strings need a smaller font: Hinglish "Miss ho gaya? Phir try karo" filled the button edge to edge at 64px; it now uses 54px. Check every new language string in the frames PNG.
+14. A token generated in an interactive session (`auth.py`) only fixes that session. For scheduled runs it has to be pasted into the environment's `YT_TOKEN_JSON` (or `YT_REFRESH_TOKEN`), and the repo has to be in the task's sources or `git push` gets 403 from the proxy (it did on 12-04).
 
 ## Baseline (before this pipeline)
 
@@ -39,12 +41,18 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D2-6 | color_word | 10-23 12:00 | Your brain will glitch at the end 🧠 | 5 (at 40 days) | | shorter: 12 words, 15s |
 | D2-2 | emoji_math | 10-23 14:00 | Sirf 1% log solve kar paate hain 🧠 | 0 (at 40 days) | | NEW: Hinglish, India prime time |
 | D2-4 | odd_emoji | 10-23 16:00 | Alag emoji dhundo 👀 Level 3 impossible hai | 1 (at 40 days) | | NEW: Hinglish, India prime time |
-| X-1717 | stop_timer | 12-02 08:49 | Pause at exactly 17.17 ⏱️ (I bet you can't) | 1,252+ | | **winner**; uploaded outside the pipeline |
-| D3-1 | stop_timer | 12-02 19:30 | Pause at exactly 13.13 ⏱️ (I bet you can't) | | | repeating-digit target, winning title |
-| D3-5 | afterimage | 12-02 22:30 | Your brain will see colors that aren't there 😳 | | | explore: Japan flag |
-| D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | | | repeating digits, faster (2.2×) |
-| D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | | | title test: different hook, random target |
-| D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | | | x.99 target, slower (1.3×) |
+| X-1717 | stop_timer | 12-02 08:49 | Pause at exactly 17.17 ⏱️ (I bet you can't) | 1,252+ | 1,351 | **winner**; uploaded outside the pipeline |
+| D3-1 | stop_timer | 12-02 19:30 | Pause at exactly 13.13 ⏱️ (I bet you can't) | 1,192 (37h) | | repeating-digit target, winning title |
+| D3-5 | afterimage | 12-02 22:30 | Your brain will see colors that aren't there 😳 | 1,216 (34h) | | explore: Japan flag |
+| D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | 1,230 (31h) | | repeating digits, faster (2.2×) |
+| D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | 1,341 (28h) | | title test: different hook, random target |
+| D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | 1,557 (25h) | | x.99 target, slower (1.3×) |
+| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | | | repeating digits, 1.4× |
+| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | | | explore: Hinglish on-screen + title, India prime time |
+| D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | | | x.99 + "1 in 1000" title (the two best D3 ideas), 2.0× |
+| D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | | | slow 0.9×, short (8.9s) |
+| D4-5 | afterimage | 12-05 02:30 | Your brain will see colors that aren't there 😳 | | | explore: rainbow scene, D3-5's title |
+| D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | | | title test: softer hook, sequential digits |
 
 ## What the data says so far
 
@@ -53,6 +61,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-02 (public RSS feed, the API login was broken): all three `stop_timer` Shorts are the channel's top three: 17.17 → 1,264, 10.30 (D2-3) → 26, 7.16 (D1-5) → 15. Next best: afterimage 14. Everything else is 0–7. **stop_timer is the winning format**: about 9s, loops, a clear challenge, comment bait ("I got it!"). Give it most slots, varying target, speed, colours and title, and keep 1–2 slots for exploring.
 
 - 12-02 18:00 UTC via API: 17.17 Short 1,252 views / 22 likes. Every other format stayed at 0–14 after 40 days, so those formats get almost no distribution here. Plan from now on: **4 of 6 daily slots go to stop_timer variations** (target style: repeating digits like 13.13 vs x.99 vs random; speed; colour; title wording), with 1–2 exploration slots. Day 3 tests whether repeating-digit targets plus the exact winning title wording reproduce the hit.
+
+- 12-04 09:00 UTC via API: **all 6 Day-3 Shorts passed 1,000 views within 25–37h** (1,192–1,557), and 17.17 is at 1,351. The channel now gets real distribution for new Shorts, which it didn't in October. The afterimage (Japan, new title) also reached 1,216, so the format isn't the only thing that matters. "Your brain will see colors…" gets views where "Stare at the dot…" got 14 in October, but the channel-level change makes that comparison weak. Per hour, the best were 9.99 (x.99 target, slow 1.3×, 61 v/h) and "Only 1 in 1000 can stop at 9.25" (47 v/h). Repeating digits (13.13, 21.21) did fine but not better. Day 4: 4 English stop_timer (11.11, 19.99 + "1 in 1000", slow 5.55, "Try to pause at 12.34"), plus 2 exploration slots: the first Hinglish stop_timer, and an afterimage with the rainbow scene. Retention is unavailable: the Analytics API returns 403 even with the new token, which has the yt-analytics scope, so the YouTube Analytics API is probably not enabled in the Google Cloud project.
 
 ## Ideas queue (try when a slot frees up)
 
