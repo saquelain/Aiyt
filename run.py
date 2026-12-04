@@ -181,7 +181,7 @@ def cmd_retention(a):
         sys.exit(f"analytics unavailable: {str(e)[:300]}")
     for r in rows:
         x = ret.get(r["video_id"])
-        print(f"{r['exp']:8} {r['format']:12} len={r['length_s']:5}s  " +
+        print(f"{r['exp']:8} {r['format']:12} len={str(r.get('length_s') or '?'):>5}s  " +
               (f"views={x['views']:5} avg_watched={x['avg_s']:5}s ({x['avg_pct']:.0f}%)" if x else "no analytics yet"))
 
 
