@@ -2,6 +2,8 @@
 
 > **2026-12-02: first Short past 1,000 views.** "Pause at exactly 17.17 ⏱ (I bet you can't)" (`stop_timer`, youtube.com/shorts/erRiRU7p8sY) was published 12-02 08:49 UTC and had 1,264 views by that afternoon (the owner saw ~1.7k). It isn't in manifest.jsonl: no session or scheduled run recorded uploading it.
 
+> **2026-12-05 00:20 UTC: 10 Shorts are now past 1,000 views.** Every Day-3 and Day-4 Short that has been public 6h+ passed 1,000: D4-1 11.11 (1,176 at 14h), D4-6 Hinglish 14.14 (1,051 at 10h), D4-2 19.99 (1,036 at 6h). D4-3 5.55 has 517 at 2h.
+
 Read this before every run. Add to it after every run.
 
 ## Rules (mistakes already made; never repeat them)
@@ -47,10 +49,10 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | 1,230 (31h) | 1,230 (39h) | repeating digits, faster (2.2×) |
 | D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | 1,341 (28h) | 1,341 (36h) | title test: different hook, random target |
 | D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | 1,557 (25h) | 1,557 (33h) | x.99 target, slower (1.3×) |
-| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | | | repeating digits, 1.4×; 850 views at 6h |
-| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | | | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet |
-| D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | | | x.99 + "1 in 1000" title (the two best D3 ideas), 2.0× |
-| D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | | | slow 0.9×, short (8.9s) |
+| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | | | repeating digits, 1.4×; 850 views at 6h, 1,176 at 14h |
+| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | | | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet; 1,051 at 10h |
+| D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | | | x.99 + "1 in 1000" title (the two best D3 ideas), 2.0×; 1,036 at 6h |
+| D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | | | slow 0.9×, short (8.9s); 517 at 1.9h |
 | D4-5 | afterimage | 12-05 02:30 | Your brain will see colors that aren't there 😳 | | | explore: rainbow scene, D3-5's title |
 | D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | | | title test: softer hook, sequential digits |
 
@@ -65,6 +67,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-04 09:00 UTC via API: **all 6 Day-3 Shorts passed 1,000 views within 25–37h** (1,192–1,557), and 17.17 is at 1,351. The channel now gets real distribution for new Shorts, which it didn't in October. The afterimage (Japan, new title) also reached 1,216, so the format isn't the only thing that matters. "Your brain will see colors…" gets views where "Stare at the dot…" got 14 in October, but the channel-level change makes that comparison weak. Per hour, the best were 9.99 (x.99 target, slow 1.3×, 61 v/h) and "Only 1 in 1000 can stop at 9.25" (47 v/h). Repeating digits (13.13, 21.21) did fine but not better. Day 4: 4 English stop_timer (11.11, 19.99 + "1 in 1000", slow 5.55, "Try to pause at 12.34"), plus 2 exploration slots: the first Hinglish stop_timer, and an afterimage with the rainbow scene. Retention is unavailable: the Analytics API returns 403 even with the new token, which has the yt-analytics scope, so the YouTube Analytics API is probably not enabled in the Google Cloud project.
 
 - 12-04 16:20 UTC via API (the scheduled env's login worked this time): **views stop growing after about a day.** D3-3 (1,557), D3-2 (1,230), D3-4 (1,341) and D3-5 (1,219) didn't move between ~25–37h and ~33–45h; only D3-1 still grew (1,192 → 1,406). So the first 24h decides a Short's total, and the 24h number is a fair score. Day 4 starts much faster than Day 3: D4-1 (11.11) hit 850 in 6h, and **the first Hinglish stop_timer (D4-6, 14.14) hit 527 in under 2h**, the fastest start on the channel. If that holds at 24h, Hinglish stop_timer earns a regular slot. The October Shorts got a small trickle (D1-5 15 → 25, D2-4 1 → 19). Retention is still unavailable ("no analytics yet").
+
+- 12-05 00:20 UTC via API: **retention works now** (`run.py retention`). stop_timer is watched 80–96% of its 9–13s length (D3-1 13.13: 96%, D3-4: 90%, D3-2 at 13.2s and 2.2× speed: 80%, so the longer/faster one holds people less). X-1717 averages 19s on a ~9s clip, i.e. people loop it. The afterimage D3-5 holds 90% of 23.8s, much better than October's "Stare at the dot" (49%). **YouTube revised some counts down**: D3-3 9.99 went 1,557 → 1,216 and D3-4 1,341 → 1,313 (spam/bot view filtering), so D3-3 is no longer the clear per-hour leader; treat counts within ~10–20% as ties. Day 4 is starting faster than Day 3 (all three judged-age ones passed 1,000 in 6–14h; D4-3 has 517 at 2h), so the channel's distribution is still rising. No Day-4 video is 24h old yet.
 
 ## Ideas queue (try when a slot frees up)
 
