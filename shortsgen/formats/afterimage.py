@@ -6,7 +6,7 @@ import random
 from .. import sound
 from ..canvas import Video, bg, circle, rrect, text, W
 
-X0, Y0, SW, SH = 90, 420, 900, 1050       # picture area
+X0, Y0, SW, SH = 90, 400, 900, 940        # picture area
 
 
 def _rect(ctx, cf, col, x, y, w, h):
@@ -169,7 +169,7 @@ def make(out, seed=1, **opts):
             circle(ctx, X0 + SW / 2, Y0 + SH / 2, 16, (0, 0, 0))
             circle(ctx, X0 + SW / 2, Y0 + SH / 2, 11, (1, 0.05, 0.05))
         if 0.8 <= t < t_switch:
-            text(ctx, f"{int(t_switch - t) + 1}", W / 2, 1640, 110, outline=10)
+            text(ctx, f"{int(t_switch - t) + 1}", W / 2, 1475, 100, outline=10)
         v.emit()
     v.close()
     return {

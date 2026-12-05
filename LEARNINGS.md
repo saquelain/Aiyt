@@ -23,6 +23,8 @@ Read this before every run. Add to it after every run.
 13. stop_timer's end box ("Missed it? Try again") and hint line used to sit at y≈1440–1610, below the y=1500 line (Rule 12 broken in the format that wins). On 12-04 they moved to y≤1495. Longer translated strings need a smaller font: Hinglish "Miss ho gaya? Phir try karo" filled the button edge to edge at 64px; it now uses 54px. Check every new language string in the frames PNG.
 14. A token generated in an interactive session (`auth.py`) only fixes that session. For scheduled runs it has to be pasted into the environment's `YT_TOKEN_JSON` (or `YT_REFRESH_TOKEN`), and the repo has to be in the task's sources or `git push` gets 403 from the proxy (it did on 12-04).
 
+15. afterimage drew its stare countdown at y=1640, under YouTube's caption (Rule 12 again, in D1-4, D3-5 and D4-5). Found on 12-05 by looking at the frames PNG. The picture is now 900×940 at y=400–1340 and the countdown is at y=1475. **Check every number and label in every format against y=1500, not just the main text.**
+
 ## Baseline (before this pipeline)
 
 - 6 public Shorts from 2026-10-21/22 (escape-the-rings physics sims, one odd-one-out) had **1–5 views each** after a day. Older narrated "What If"/history videos got 0–14 views. Older Valorant clips got 400–2,000 views, so real, watchable moments beat slideshows. Those older videos are private.
@@ -49,12 +51,18 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | 1,230 (31h) | 1,230 (39h) | repeating digits, faster (2.2×) |
 | D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | 1,341 (28h) | 1,341 (36h) | title test: different hook, random target |
 | D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | 1,557 (25h) | 1,557 (33h) | x.99 target, slower (1.3×) |
-| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | | | repeating digits, 1.4×; 850 views at 6h, 1,176 at 14h |
-| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | | | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet; 1,051 at 10h |
+| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | 1,446 (22h) | | repeating digits, 1.4×; 850 views at 6h, 1,176 at 14h |
+| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | 1,053 (18h) | | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet; 1,051 at 10h |
 | D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | | | x.99 + "1 in 1000" title (the two best D3 ideas), 2.0×; 1,036 at 6h |
 | D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | | | slow 0.9×, short (8.9s); 517 at 1.9h |
 | D4-5 | afterimage | 12-05 02:30 | Your brain will see colors that aren't there 😳 | | | explore: rainbow scene, D3-5's title |
-| D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | | | title test: softer hook, sequential digits |
+| D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | | | title test: softer hook, sequential digits; 771 at 1.8h |
+| D5-1 | stop_timer | 12-05 11:00 | Pause at exactly 7.77 ⏱️ (I bet you can't) | | | repeating digits, slow 1.1×, 10.0s |
+| D5-2 | stop_timer | 12-05 14:00 | 16.16 pe pause karo 😤 sirf 1% kar paate hain | | | 2nd Hinglish, 2nd Hinglish title, India prime time |
+| D5-6 | stop_bar | 12-05 17:00 | Pause when the line is in the GREEN ⏱️ (level 3 is impossible) | | | **NEW format**: needle sweeps a bar 3× faster each level, one frame in the green per level; 7.8s |
+| D5-3 | stop_timer | 12-05 20:00 | Only 1 in 1000 can stop at 15.99 ⏱️ | | | x.99 + "1 in 1000", 1.8× (kept ≤12.3s since 13s+ lost retention) |
+| D5-5 | afterimage | 12-06 00:00 | Your brain will see colors that aren't there 😳 | | | Brazil flag; countdown moved above y=1500 (Rule 15) |
+| D5-4 | stop_timer | 12-06 04:00 | Pause at exactly 3.33 ⏱️ (looks easy, it isn't) | | | very slow 0.5×; new title ending |
 
 ## What the data says so far
 
@@ -69,6 +77,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-04 16:20 UTC via API (the scheduled env's login worked this time): **views stop growing after about a day.** D3-3 (1,557), D3-2 (1,230), D3-4 (1,341) and D3-5 (1,219) didn't move between ~25–37h and ~33–45h; only D3-1 still grew (1,192 → 1,406). So the first 24h decides a Short's total, and the 24h number is a fair score. Day 4 starts much faster than Day 3: D4-1 (11.11) hit 850 in 6h, and **the first Hinglish stop_timer (D4-6, 14.14) hit 527 in under 2h**, the fastest start on the channel. If that holds at 24h, Hinglish stop_timer earns a regular slot. The October Shorts got a small trickle (D1-5 15 → 25, D2-4 1 → 19). Retention is still unavailable ("no analytics yet").
 
 - 12-05 00:20 UTC via API: **retention works now** (`run.py retention`). stop_timer is watched 80–96% of its 9–13s length (D3-1 13.13: 96%, D3-4: 90%, D3-2 at 13.2s and 2.2× speed: 80%, so the longer/faster one holds people less). X-1717 averages 19s on a ~9s clip, i.e. people loop it. The afterimage D3-5 holds 90% of 23.8s, much better than October's "Stare at the dot" (49%). **YouTube revised some counts down**: D3-3 9.99 went 1,557 → 1,216 and D3-4 1,341 → 1,313 (spam/bot view filtering), so D3-3 is no longer the clear per-hour leader; treat counts within ~10–20% as ties. Day 4 is starting faster than Day 3 (all three judged-age ones passed 1,000 in 6–14h; D4-3 has 517 at 2h), so the channel's distribution is still rising. No Day-4 video is 24h old yet.
+
+- 12-05 08:20 UTC via API: **10 Shorts past 1,000; every Short since 12-02 has passed or is about to pass 1k** (D4-5 afterimage 961 at 6h, D4-4 771 at 2h). Judged-age numbers: D4-1 11.11 1,446 at 22h, the best 24h score so far. D4-2 19.99 "1 in 1000" has 1,344 at 14h and **39 likes, the most of any Short**: that title plus x.99 keeps winning on engagement. Hinglish D4-6 started fastest (527 at 2h) but went flat at 1,051–1,053 from 10h to 18h, so it lands in the same ~1.0–1.4k band as English, not above it. The pattern: almost every new Short lands at ~1.0–1.5k and then stops, whatever the target, speed or title. That looks like a channel-level distribution ceiling per Short rather than a format ceiling. Breaking it probably needs something that gets more rewatches/shares, not small stop_timer tweaks. So today adds a new format (`stop_bar`, three levels for rewatching) and keeps 4 stop_timer slots. Retention: D4 has no analytics yet. `run.py plan` gave 6× stop_timer; overridden to 4 + afterimage (2 for 2 at 1k+ when public 24h) + 1 new.
 
 ## Ideas queue (try when a slot frees up)
 
