@@ -85,7 +85,8 @@ def cmd_upload(a):
         sys.exit(f"{a.exp} already uploaded as {row['video_id']}")
     title = a.title or row["title"]
     extra = f"{row['description_extra']}\n\n" if row.get("description_extra") else ""
-    desc = a.description or f"{title}\n\n{extra}{row.get('hashtags', '#shorts')}"
+    follow = "A new challenge every day. Follow so you don't miss tomorrow's.\n\n"
+    desc = a.description or f"{title}\n\n{extra}{follow}{row.get('hashtags', '#shorts')}"
     vid = yt.upload(row["file"], title, desc, ["shorts"] + row.get("tags", []), publish_at=a.publish_at)
     row.update(video_id=vid, title=title, publish_at=a.publish_at or iso(now()), uploaded_at=iso(now()))
     save_manifest(rows)
@@ -138,7 +139,10 @@ def cmd_report(a):
 
 
 def cmd_plan(a):
-    """UCB bandit over formats. Reward = log(1 + views) of videos at least min_age_h old."""
+    """UCB bandit over formats, on videos at least min_age_h old.
+    Reward = log(1 + views) + engagement, where engagement = (likes + 3*comments) per 100 views
+    times 0.1. Views alone stopped separating videos (every Short lands at ~1.0-1.7k); likes and
+    comments are what YouTube uses to push a Short past its first test audience."""
     from shortsgen import formats
     st = strategy()
     min_age = st.get("min_age_h", 24)
@@ -150,7 +154,9 @@ def cmd_plan(a):
         s = last.get(r["exp"])
         if r.get("video_id") and s and r["format"] in rewards and s.get("views") is not None:
             if (t - parse(r["publish_at"])).total_seconds() / 3600 >= min_age:
-                rewards[r["format"]].append(math.log1p(s["views"]))
+                v = s["views"]
+                eng = (s.get("likes", 0) + 3 * s.get("comments", 0)) / v * 100 if v else 0.0
+                rewards[r["format"]].append(math.log1p(v) + 0.1 * eng)
     total = sum(len(v) for v in rewards.values()) + 1
     counts = {f: len(v) for f, v in rewards.items()}
     means = {f: (sum(v) / len(v) if v else None) for f, v in rewards.items()}
@@ -168,7 +174,7 @@ def cmd_plan(a):
         total += 1
     for f in active:
         m = sum(rewards[f]) / len(rewards[f]) if rewards[f] else None
-        print(f"  {f:12} judged={len(rewards[f]):2} mean_log_views={('%.2f' % m) if m is not None else '-'}")
+        print(f"  {f:12} judged={len(rewards[f]):2} mean_reward={('%.2f' % m) if m is not None else '-'}")
     print("next:", " ".join(pick))
 
 
@@ -182,7 +188,8 @@ def cmd_retention(a):
     for r in rows:
         x = ret.get(r["video_id"])
         print(f"{r['exp']:8} {r['format']:12} len={str(r.get('length_s') or '?'):>5}s  " +
-              (f"views={x['views']:5} avg_watched={x['avg_s']:5}s ({x['avg_pct']:.0f}%)" if x else "no analytics yet"))
+              (f"views={x['views']:5} avg_watched={x['avg_s']:5}s ({x['avg_pct']:3.0f}%) "
+               f"shares={x['shares']:3} subs+={x['subs']:3}" if x else "no analytics yet"))
 
 
 def cmd_channel(a):

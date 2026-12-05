@@ -4,6 +4,8 @@
 
 > **2026-12-05 00:20 UTC: 10 Shorts are now past 1,000 views.** Every Day-3 and Day-4 Short that has been public 6h+ passed 1,000: D4-1 11.11 (1,176 at 14h), D4-6 Hinglish 14.14 (1,051 at 10h), D4-2 19.99 (1,036 at 6h). D4-3 5.55 has 517 at 2h.
 
+> **2026-12-05 12:00 UTC: new goal is monetization, and subscribers are the bottleneck.** The channel has **15 subscribers** and ~12k lifetime views. Each Short gets ~1,100–1,700 views but only **0–3 subscribers and 0–1 shares** (`run.py retention` now shows `subs+` and `shares`). YouTube Partner Program: 500 subs + 3M Shorts views in 90 days for the lower tier (fan funding), 1,000 subs + 10M Shorts views in 90 days for ad revenue (reportedly doubling to 20M from 2027-02-01). At ~8k views/day and a few subs/day neither is close. **Judge videos on subs gained, comments and likes per view, not only views**; `run.py plan` now scores views + engagement.
+
 Read this before every run. Add to it after every run.
 
 ## Rules (mistakes already made; never repeat them)
@@ -80,7 +82,12 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 
 - 12-05 08:20 UTC via API: **10 Shorts past 1,000; every Short since 12-02 has passed or is about to pass 1k** (D4-5 afterimage 961 at 6h, D4-4 771 at 2h). Judged-age numbers: D4-1 11.11 1,446 at 22h, the best 24h score so far. D4-2 19.99 "1 in 1000" has 1,344 at 14h and **39 likes, the most of any Short**: that title plus x.99 keeps winning on engagement. Hinglish D4-6 started fastest (527 at 2h) but went flat at 1,051–1,053 from 10h to 18h, so it lands in the same ~1.0–1.4k band as English, not above it. The pattern: almost every new Short lands at ~1.0–1.5k and then stops, whatever the target, speed or title. That looks like a channel-level distribution ceiling per Short rather than a format ceiling. Breaking it probably needs something that gets more rewatches/shares, not small stop_timer tweaks. So today adds a new format (`stop_bar`, three levels for rewatching) and keeps 4 stop_timer slots. Retention: D4 has no analytics yet. `run.py plan` gave 6× stop_timer; overridden to 4 + afterimage (2 for 2 at 1k+ when public 24h) + 1 new.
 
+- 12-05 11:45 UTC via API: **the ~1.4k ceiling broke twice**: D4-2 "Only 1 in 1000 can stop at 19.99" 1,743 views / 57 likes at 17h (by far the most likes per view, 3.3%), D4-1 11.11 1,647 at 25h and still growing. Hinglish D4-6 flat at ~1,054 since 10h; afterimage rainbow D4-5 stuck at 961. **Subscribers per video (Analytics, lagged): 0–3**, the real problem for monetization. Changes made today: stop_timer's end card now asks "COMMENT YOUR TIME" and says "new challenge every day · follow" (Hinglish too), lasting 1.6s instead of 1.2s; every upload description says a new challenge comes daily and asks to follow; `plan` scores views + engagement. Next: test series titles that give a reason to follow (e.g. "Day 6: …", "Level 7: …"), build toward a recognisable daily challenge, and give big new ideas the explore slots rather than title tweaks.
+
 ## Ideas queue (try when a slot frees up)
+
+- **Series for subscribers**: a numbered daily challenge ("Day 6 of the pause challenge", "Level 7") so a viewer has a reason to follow; stop_bar's levels fit this.
+- Seamless loops (end frame flows straight into the first) under 8s, to push average watched above 100%.
 
 - Hindi/Hinglish versions of the best-performing format (big audience, less competition).
 - "Which one are you?" / "pick a box" choice videos (comment bait without being misleading).

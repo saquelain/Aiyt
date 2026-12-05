@@ -15,8 +15,10 @@ TITLES = [
 
 # on-screen text per language (hi = Hinglish, Latin script so Cairo can draw it)
 STR = {
-    "en": {"head": "PAUSE AT EXACTLY", "hint": "screenshot it or it didn't happen", "miss": "Missed it? Try again"},
-    "hi": {"head": "EXACTLY YAHAN ROKO", "hint": "screenshot lo, warna koi nahi maanega", "miss": "Miss ho gaya? Phir try karo"},
+    "en": {"head": "PAUSE AT EXACTLY", "hint": "screenshot it or it didn't happen", "miss": "Missed it? Try again",
+           "ask": "COMMENT YOUR TIME", "follow": "new challenge every day · follow"},
+    "hi": {"head": "EXACTLY YAHAN ROKO", "hint": "screenshot lo, warna koi nahi maanega", "miss": "Miss ho gaya? Phir try karo",
+           "ask": "APNA TIME COMMENT KARO", "follow": "roz naya challenge · follow karo"},
 }
 TITLES_HI = [
     "Exactly {target} pe rok ke dikhao ⏱️ (99% fail)",
@@ -46,7 +48,7 @@ def make(out, seed=1, **opts):
         target = rng.choice(candidates)
     end_value = run * speed
     hue = rng.random()
-    dur = run + 1.2
+    dur = run + 1.6         # end card: comment ask + follow line, long enough to read
 
     mix = sound.Mix(dur)
     mix.add(0, sound.beat(dur, bpm=128, seed=seed, vol=0.55))
@@ -63,8 +65,12 @@ def make(out, seed=1, **opts):
         t = fi / fps
         val = min(end_value, round(t * speed, 2)) if t < run else end_value
         bg(ctx, (0.03, 0.03, 0.06))
-        text(ctx, S["head"], W / 2, 330, 76, outline=8)
+        end = t >= run
+        text(ctx, S["ask"] if end else S["head"], W / 2, 330, 76, col=(1, 0.85, 0.2) if end else (1, 1, 1),
+             outline=8)
         text(ctx, f"{target:.2f}", W / 2, 520, 190, col=acc, outline=12)
+        if end:
+            text(ctx, S["follow"], W / 2, 625, 46, col=(0.85, 0.85, 0.9), outline=4)
         # stopwatch face
         cx, cy, R = W / 2, 1030, 330
         ctx.new_path()

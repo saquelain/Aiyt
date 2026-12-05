@@ -1,18 +1,18 @@
 # Shorts loop playbook
 
-Goal: grow the YouTube channel **delulu content**. The first target (one Short past 1,000 views) was hit on 2026-12-02 by a `stop_timer` Short ("Pause at exactly 17.17"). Now: make more Shorts reach 1,000+ by exploiting what works and keep exploring. The owner gave full freedom over format, topic and language. Everything runs in the cloud; the owner's Mac is not involved. Commit and push straight to `main`.
+Goal: grow the YouTube channel **delulu content**. The first target (one Short past 1,000 views) was hit on 2026-12-02 by a `stop_timer` Short ("Pause at exactly 17.17"). Now the goal is **monetization** (YouTube Partner Program: 1,000 subscribers plus 10M Shorts views in 90 days; 500 subs plus 3M for the lower tier). Subscribers are the bottleneck (15 on 2026-12-05, 0–3 per Short), so optimise for subs gained, comments and likes, not views alone, while exploiting what works and exploring. The owner gave full freedom over format, topic and language. Everything runs in the cloud; the owner's Mac is not involved. Commit and push straight to `main`.
 
 ## Every run
 
 1. Setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` (ffmpeg, libcairo and Noto Color Emoji are preinstalled).
 2. **Read `LEARNINGS.md` first**, especially "Rules". Never repeat a mistake listed there.
-3. `.venv/bin/python run.py stats`, then `run.py retention` (avg % watched; skip if it says unavailable). If auth fails (`invalid_grant`, missing scope), stop and tell the owner the exact error without printing any secret.
+3. `.venv/bin/python run.py stats`, then `run.py retention` (avg % watched, shares, subscribers gained per video; skip if it says unavailable). Note the channel's subscriber count (`run.py channel --limit 1`) in the report. If auth fails (`invalid_grant`, missing scope), stop and tell the owner the exact error without printing any secret.
 4. Judge a video only once it has been public **24h+** (48h is better). Earlier numbers are noise.
 5. Update `LEARNINGS.md`: fill in the results table, and write what each result suggests. Any production mistake you hit goes into "Rules" so it never happens again.
 6. Daily run only: `run.py plan` gives the format mix (a UCB bandit over formats on log views). Use it as the starting point and override with judgment (a format with 0 views on 4+ judged videos while others get views should go into `strategy.json` → `retired`). Keep **at least one slot per day for something new**: a new format, or a big variation (new hook, new title style, new length, new language such as Hindi/Hinglish, new topic).
 7. Make each Short with `run.py make --format F --exp D<day>-<n> --seed <unique>`, then `run.py frames --exp ...` and **look at the PNG** before uploading: text cut off, overlaps, unreadable colours, broken emoji, things stuck. Fix the code, not just the video.
 8. Rows in `manifest.jsonl` with no `video_id` were made but never uploaded. `out/` doesn't survive between sessions, so re-make them with the same `--format/--seed/--opt` (output is deterministic) and include them in today's slots, or drop them. Upload with `run.py upload --exp ... [--title ...] --publish-at <UTC>`. Up to `slots_per_day` (6: each upload costs 1,600 of the 10,000 daily API quota units, which reset at midnight Pacific). Spread publish times across the day and rotate which format gets which slot so time-of-day isn't confused with format.
-9. Write `reports/YYYY-MM-DD.md` (daily run): views per video, best format so far, what changes tomorrow, progress toward 1,000.
+9. Write `reports/YYYY-MM-DD.md` (daily run): views and subs gained per video, best format so far, what changes tomorrow, progress toward monetization (subscribers, Shorts views in the last 90 days).
 10. Commit `manifest.jsonl`, `stats.jsonl`, `LEARNINGS.md`, `strategy.json`, `reports/` and any code changes; push to `main`.
 
 ## Formats (`shortsgen/formats/`)
