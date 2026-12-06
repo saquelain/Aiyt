@@ -26,6 +26,7 @@ Read this before every run. Add to it after every run.
 14. A token generated in an interactive session (`auth.py`) only fixes that session. For scheduled runs it has to be pasted into the environment's `YT_TOKEN_JSON` (or `YT_REFRESH_TOKEN`), and the repo has to be in the task's sources or `git push` gets 403 from the proxy (it did on 12-04).
 
 15. afterimage drew its stare countdown at y=1640, under YouTube's caption (Rule 12 again, in D1-4, D3-5 and D4-5). Found on 12-05 by looking at the frames PNG. The picture is now 900×940 at y=400–1340 and the countdown is at y=1475. **Check every number and label in every format against y=1500, not just the main text.**
+16. A new on-screen label overflowed its box: stop_bar's "GREEN ZONE · DAY 1" text (52px) was wider than its 600px pill and got clipped at both ends (caught in the frames PNG on 12-06; pill is now 760px and the text has `max_w=680`). Any text drawn inside a shape needs `max_w` smaller than the shape.
 
 ## Baseline (before this pipeline)
 
@@ -53,18 +54,24 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D3-2 | stop_timer | 12-03 01:30 | Pause at exactly 21.21 ⏱️ (I bet you can't) | 1,230 (31h) | 1,230 (39h) | repeating digits, faster (2.2×) |
 | D3-4 | stop_timer | 12-03 04:30 | Only 1 in 1000 can stop at 9.25 ⏱️ | 1,341 (28h) | 1,341 (36h) | title test: different hook, random target |
 | D3-3 | stop_timer | 12-03 07:30 | Pause at exactly 9.99 ⏱️ (I bet you can't) | 1,557 (25h) | 1,557 (33h) | x.99 target, slower (1.3×) |
-| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | 1,446 (22h) | | repeating digits, 1.4×; 850 views at 6h, 1,176 at 14h; 1,867 at 30h, 2,213 at 38h, still growing |
-| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | 1,054 (26h) | | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet; 1,051 at 10h; flat (1,052) at 34h |
-| D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | 2,491 (22h) | | **channel best**, x.99 + "1 in 1000" title (the two best D3 ideas), 2.0×; 1,036 at 6h; **3,406 views / 100 likes at 30h**, still growing |
-| D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | 1,786 (26h) | | slow 0.9×, short (8.9s); 517 at 1.9h; 1,294 at 18h |
-| D4-5 | afterimage | 12-05 02:30 | Your brain will see colors that aren't there 😳 | | | explore: rainbow scene, D3-5's title; 1,167 at 14h; 1,285 at 22h |
-| D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | | | title test: softer hook, sequential digits; 771 at 1.8h; 1,185 at 10h; 1,212 at 18h |
-| D5-1 | stop_timer | 12-05 11:00 | Pause at exactly 7.77 ⏱️ (I bet you can't) | | | repeating digits, slow 1.1×, 10.0s; 1,122 at 5h (fastest start yet); 1,409 at 13h |
-| D5-2 | stop_timer | 12-05 14:00 | 16.16 pe pause karo 😤 sirf 1% kar paate hain | | | 2nd Hinglish, 2nd Hinglish title, India prime time; 743 at 2.4h; 992 at 10h |
-| D5-6 | stop_bar | 12-05 17:00 | Pause when the line is in the GREEN ⏱️ (level 3 is impossible) | | | **NEW format**: needle sweeps a bar 3× faster each level, one frame in the green per level; 7.8s; **1,457 views at 7h** (198 v/h) |
-| D5-3 | stop_timer | 12-05 20:00 | Only 1 in 1000 can stop at 15.99 ⏱️ | | | x.99 + "1 in 1000", 1.8× (kept ≤12.3s since 13s+ lost retention); **1,131 at 4h** (260 v/h, fastest start ever) |
-| D5-5 | afterimage | 12-06 00:00 | Your brain will see colors that aren't there 😳 | | | Brazil flag; countdown moved above y=1500 (Rule 15) |
-| D5-4 | stop_timer | 12-06 04:00 | Pause at exactly 3.33 ⏱️ (looks easy, it isn't) | | | very slow 0.5×; new title ending |
+| D4-1 | stop_timer | 12-04 10:30 | Pause at exactly 11.11 ⏱️ (I bet you can't) | 1,446 (22h) | 2,227 (46h) | repeating digits, 1.4×; 850 views at 6h, 1,176 at 14h; 1,867 at 30h, 2,213 at 38h, still growing |
+| D4-6 | stop_timer | 12-04 14:30 | Exactly 14.14 pe rok ke dikhao ⏱️ (99% fail) | 1,054 (26h) | 1,052 (42h) | explore: Hinglish on-screen + title, India prime time; **527 views at 1.8h**, the fastest start yet; 1,051 at 10h; flat (1,052) at 34h |
+| D4-2 | stop_timer | 12-04 18:30 | Only 1 in 1000 can stop at 19.99 ⏱️ | 2,491 (22h) | 3,486 (38h) | **channel best**, x.99 + "1 in 1000" title (the two best D3 ideas), 2.0×; 1,036 at 6h; **3,406 views / 100 likes at 30h**, still growing |
+| D4-3 | stop_timer | 12-04 22:30 | Pause at exactly 5.55 ⏱️ (I bet you can't) | 1,786 (26h) | 1,938 (34h) | slow 0.9×, short (8.9s); 517 at 1.9h; 1,294 at 18h |
+| D4-5 | afterimage | 12-05 02:30 | Your brain will see colors that aren't there 😳 | 1,285 (22h) | 1,300 (30h) | explore: rainbow scene, D3-5's title; 1,167 at 14h; 1,285 at 22h |
+| D4-4 | stop_timer | 12-05 06:30 | Try to pause at 12.34 👀 | 1,227 (26h) | | title test: softer hook, sequential digits; 771 at 1.8h; 1,185 at 10h; 1,212 at 18h |
+| D5-1 | stop_timer | 12-05 11:00 | Pause at exactly 7.77 ⏱️ (I bet you can't) | 1,487 (21h) | | repeating digits, slow 1.1×, 10.0s; 1,122 at 5h (fastest start yet); 1,409 at 13h |
+| D5-2 | stop_timer | 12-05 14:00 | 16.16 pe pause karo 😤 sirf 1% kar paate hain | 996 (18h) | | 2nd Hinglish, 2nd Hinglish title, India prime time; 743 at 2.4h; 992 at 10h |
+| D5-6 | stop_bar | 12-05 17:00 | Pause when the line is in the GREEN ⏱️ (level 3 is impossible) | | | **NEW format**: needle sweeps a bar 3× faster each level, one frame in the green per level; 7.8s; **1,457 views at 7h** (198 v/h); **2,278 at 15h** |
+| D5-3 | stop_timer | 12-05 20:00 | Only 1 in 1000 can stop at 15.99 ⏱️ | | | x.99 + "1 in 1000", 1.8× (kept ≤12.3s since 13s+ lost retention); **1,131 at 4h** (260 v/h, fastest start ever); 1,227 at 12h |
+| D5-5 | afterimage | 12-06 00:00 | Your brain will see colors that aren't there 😳 | | | Brazil flag; countdown moved above y=1500 (Rule 15); 1,197 at 8h |
+| D5-4 | stop_timer | 12-06 04:00 | Pause at exactly 3.33 ⏱️ (looks easy, it isn't) | | | very slow 0.5×; new title ending; 873 at 4h |
+| D6-4 | stop_timer | 12-06 11:00 | Pause at exactly 2.22 ⏱️ (looks easy, it isn't) | | | slowest yet 0.4×, 8.5s; repeats D5-4's title ending |
+| D6-2 | stop_bar | 12-06 14:00 | Green zone challenge · Day 1: 4 levels, can you beat the last one? ⏱️ | | | **NEW series** for subs: "GREEN ZONE · DAY 1" badge, 4 levels (2.4/1.5/0.9/0.6s), end card "follow for day 2"; 9.0s |
+| D6-1 | stop_timer | 12-06 17:00 | Only 1 in 1000 can stop at 12.99 ⏱️ | | | "1 in 1000" + x.99 (3rd time), 1.6×, 11.8s |
+| D6-5 | stop_bar | 12-06 20:00 | Only 1 in 1000 can stop it in the green 👀 | | | 2nd stop_bar, "1 in 1000" title, sweeps 2.2/1.3/0.8, 7.5s |
+| D6-6 | stop_timer | 12-06 23:00 | Pause at exactly 10.01 ⏱️ (I bet you can't) | | | palindrome target, 1.3×, 11.2s |
+| D6-3 | stop_timer | 12-07 03:00 | Only 1 in 1000 can stop at 8.88 ⏱️ | | | repeating digits + "1 in 1000", 1.2×, 10.8s |
 
 ## What the data says so far
 
@@ -87,6 +94,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-05 16:20 UTC via API: **D4-2 "Only 1 in 1000 can stop at 19.99" is the channel's best Short: 2,491 views and 86 likes (3.5%) at 22h**, and D4-1 11.11 is still growing at 30h (1,867). Both broke the ~1.4k band, so the ceiling isn't fixed: the "1 in 1000" + x.99 combo now leads on both views and likes. Hinglish D4-6 is flat at 1,054 since 10h (lowest of Day 4); English still wins. Day-5 starts are the fastest yet (D5-1 7.77: 1,122 at 5h). Channel: **16 subscribers** (+1 since 12:00), 22.6k lifetime views. Retention for D4/D5: no analytics yet.
 
 - 12-06 00:20 UTC via API: **D4-2 "Only 1 in 1000 can stop at 19.99" reached 3,406 views and 100 likes (2.9%) at 30h and is still climbing**; D4-1 11.11 is at 2,213 at 38h, also still growing. So the best Shorts no longer stop at ~24h; the "views stop after a day" rule from 12-04 only holds for average ones. D4-3 5.55 scored 1,786 at 26h (3rd best 24h score). **The new `stop_bar` format (D5-6) got 1,457 views in 7h (198 v/h)**, faster than any stop_timer at that age except D5-3; it deserves 1–2 slots tomorrow (as a numbered series, per the ideas queue). D5-3 "Only 1 in 1000 can stop at 15.99" has the fastest start ever (1,131 at 4h): "1 in 1000" + x.99 is now 2 for 2 as top performers. Hinglish stays at the bottom of the stop_timer pack (D4-6 flat at 1,052; D5-2 992 at 10h vs ~1,400 for English at the same age). Afterimage is steady at ~1.2–1.3k. **Subscribers: 15** (the API shows 15, not 16), 22.6k lifetime views: views keep rising but subs don't, so subscriber conversion is still the problem to work on.
+
+- 12-06 08:20 UTC via API: **`stop_bar` (D5-6) has 2,278 views at 15h (148 v/h), the second-best Short ever at that age**; one new format went straight to the top tier, so it gets 2 slots today. D4-2 "1 in 1000 / 19.99" keeps climbing (3,486 / 101 likes at 38h); D4-1 11.11 2,227 at 46h; D4-3 5.55 1,938 at 34h. Judged-age floor is still ~1.2k (D4-4 12.34 1,227; afterimage rainbow 1,300). Hinglish D5-2 996 at 18h confirms Hinglish trails English by ~30%: no Hinglish today. D5-4 3.33 (0.5×, "looks easy, it isn't") had 873 at 4h, a strong start, so very slow targets get another try (2.22). **Subscribers: 16** (+1 in a day) with 29.9k lifetime views; subs per Short are still 0–3 (analytics lag: D4/D5 show "no analytics yet"). Today's answer to the sub problem: the first numbered series ("Green zone · Day 1", 4 levels, end card "follow for day 2"). If it converts better, continue it daily (Day 2, 3, …) with a new level each day. Uploads went out 23h20m after the previous batch without hitting `uploadLimitExceeded`, so 12 uploads in ~23.3h was tolerated (Rule 10's limit is about bursts within ~12h).
 
 ## Ideas queue (try when a slot frees up)
 

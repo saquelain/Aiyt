@@ -27,7 +27,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `afterimage` | stare at the dot, inverted picture turns into colour | `scene` (india, france, japan, brazil, landscape, rainbow), `stare` |
 | `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run`, `lang` (en, hi = Hinglish) |
 | `color_word` | Stroop test: say the colour not the word | `words`, `first`, `last` |
-| `stop_bar` | needle sweeps a red bar 3×, faster each level; pause in the thin green zone (one frame per level). Added 12-05 | `sweeps` (e.g. 2.4,1.5,0.9) |
+| `stop_bar` | needle sweeps a red bar 3×, faster each level; pause in the thin green zone (one frame per level). Added 12-05 | `sweeps` (e.g. 2.4,1.5,0.9; 4 values = 4 levels), `day` (numbered series badge "GREEN ZONE · DAY N" + series title; continue it daily) |
 
 ## Hard rules
 

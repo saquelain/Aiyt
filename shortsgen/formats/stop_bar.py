@@ -30,7 +30,8 @@ def make(out, seed=1, **opts):
         levels.append((t0, d, i + 1, k, zx, n))
         t0 += d + GAP
     run = t0
-    dur = run + 1.6
+    dur = run + 1.8          # end card: comment ask + follow line
+    day = opts.get("day")    # numbered daily series ("GREEN ZONE · DAY 2"): a reason to follow
 
     mix = sound.Mix(dur)
     mix.add(0, sound.beat(dur, bpm=128, seed=seed, vol=0.55))
@@ -65,7 +66,14 @@ def make(out, seed=1, **opts):
             nx, hit = BAR_X1, False
 
         bg(ctx, (0.03, 0.03, 0.06))
-        text(ctx, "PAUSE IN THE GREEN", W / 2, 330, 80, outline=8)
+        end = t >= run
+        if day:
+            rrect(ctx, W / 2 - 380, 170, 760, 90, 45)
+            ctx.set_source_rgba(0.25, 0.95, 0.4, 0.9)
+            ctx.fill()
+            text(ctx, f"GREEN ZONE · DAY {day}", W / 2, 232, 52, col=(0.03, 0.03, 0.06), max_w=680)
+        text(ctx, "COMMENT YOUR LEVEL" if end else "PAUSE IN THE GREEN", W / 2, 360, 76,
+             col=(1, 0.85, 0.2) if end else (1, 1, 1), outline=8)
         text(ctx, f"LEVEL {lv}", W / 2, 520, 150, col=(1, 0.85, 0.2), outline=12)
         dots = "".join("●" if i < lv else "○" for i in range(len(levels)))
         text(ctx, dots, W / 2, 640, 60, col=(1, 0.85, 0.2), outline=4)
@@ -90,14 +98,17 @@ def make(out, seed=1, **opts):
             ctx.set_source_rgba(1, 0.25, 0.3, 0.9)
             ctx.fill()
             text(ctx, "Which level did you get?", W / 2, 1458, 58, outline=6)
+            text(ctx, f"new level every day · follow for day {int(day) + 1}" if day
+                 else "new challenge every day · follow", W / 2, 1300, 46, col=(0.85, 0.85, 0.9), outline=4)
         else:
             text(ctx, "screenshot it or it didn't happen", W / 2, 1440, 44, col=(0.75, 0.75, 0.8), outline=4)
         v.emit()
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"sweeps": sweeps, "hits": [round(L[0] + L[3] / fps, 3) for L in levels]},
-        "title": rng.choice(TITLES),
+        "params": {"sweeps": sweeps, "day": day, "hits": [round(L[0] + L[3] / fps, 3) for L in levels]},
+        "title": (f"Green zone challenge · Day {day}: {len(levels)} levels, can you beat the last one? ⏱️"
+                  if day else rng.choice(TITLES)),
         "tags": ["stop in the green", "reaction test", "pause challenge", "reflex test", "challenge",
                  "timing challenge", "try not to"],
         "hashtags": "#shorts #challenge #reactiontest #pausechallenge #timing",
