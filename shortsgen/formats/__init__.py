@@ -2,7 +2,7 @@
 with length_s, params, title, tags and hashtags."""
 import importlib
 
-FORMATS = ["emoji_math", "odd_emoji", "stop_timer", "afterimage", "color_word", "marble_race", "stop_bar", "stop_slots"]
+FORMATS = ["emoji_math", "odd_emoji", "stop_timer", "afterimage", "color_word", "marble_race", "stop_bar", "stop_slots", "stop_ring"]
 
 
 def get(name):

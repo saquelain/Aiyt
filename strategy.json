@@ -2,5 +2,7 @@
   "slots_per_day": 6,
   "min_age_h": 24,
   "explore": 1.5,
-  "retired": []
+  "retired": [
+    "stop_slots"
+  ]
 }
