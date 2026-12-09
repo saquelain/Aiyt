@@ -30,6 +30,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `stop_bar` | needle sweeps a red bar 3×, faster each level; pause in the thin green zone (one frame per level). Added 12-05 | `sweeps` (e.g. 2.4,1.5,0.9; 4 values = 4 levels), `day` (numbered series badge "GREEN ZONE · DAY N" + series title; continue it daily) |
 | `stop_slots` | 3-reel slot machine spins; one frame shows 7 7 7 on the payline (turns green, "JACKPOT!"). Added 12-07. Flopped (86 views at 15h): no more slots | `run` (seconds of spinning, default 7), `speed` (reel speed multiplier; keep ≥1 so neighbouring frames are clearly off 777) |
 | `stop_ring` | clock hand spins once per level (3 levels, faster each); pause in the thin green notch (one frame per level). Added 12-08 | `spins` (seconds per turn, e.g. 2.4,1.5,0.95) |
+| `stop_levels` | stopwatch with 3 targets in a row (default 3.33,6.66,9.99), each counted faster; one frame per target; end card "COMMENT YOUR LEVEL". Added 12-09 | `targets` (comma list; level time is fixed at 2.6s so speed grows with the target) |
 
 ## Hard rules
 

@@ -1,0 +1,116 @@
+"""stop_timer with levels: the same stopwatch look, but three targets in a row
+(default 3.33, 6.66, 9.99), each counted up faster, so each level gives a shorter
+window. Every target is on screen for exactly one frame. Combines stop_timer (best
+like rate, D8-1 3k views / 150 likes) with the levels idea behind stop_bar's 7.7k
+Short. Added 12-09."""
+import math
+import random
+
+from .. import sound
+from ..canvas import Video, bg, hsv, rrect, text, W
+
+TITLES = [
+    "Only 1 in 1000 can beat level 3 ⏱️",
+    "3 levels: pause at exactly {last} ⏱️ (level 3 is impossible)",
+]
+
+LEVEL_T = 2.6      # real seconds of counting per level (target sits at 80%)
+GAP = 0.5          # pause between levels (15 frames, keeps level starts on whole frames)
+
+
+def make(out, seed=1, **opts):
+    rng = random.Random(seed)
+    fps = 30
+    targets = [round(float(x), 2) for x in opts.get("targets", "3.33,6.66,9.99").split(",")]
+    levels, t0 = [], 0.3
+    for i, tg in enumerate(targets):
+        n = round(LEVEL_T * 0.8 * fps)               # frame index that shows the target
+        speed = tg * fps / n                         # timer seconds per real second
+        levels.append({"start": t0, "target": tg, "speed": speed, "n": n, "run": LEVEL_T, "lv": i + 1})
+        t0 += LEVEL_T + GAP
+    run = t0
+    dur = run + 1.6
+    hue = rng.random()
+
+    mix = sound.Mix(dur)
+    mix.add(0, sound.beat(dur, bpm=128, seed=seed, vol=0.55))
+    for L in levels:
+        for k in range(int(L["run"] * (4 + 2 * L["lv"]))):
+            mix.add(L["start"] + k / (4 + 2 * L["lv"]), sound.tick(0.12))
+        mix.add(L["start"] + L["run"], sound.buzz())
+    wav = out[:-4] + ".wav"
+    mix.write(wav)
+
+    v = Video(out, wav, fps)
+    ctx = v.ctx
+    for fi in range(int(dur * fps)):
+        t = fi / fps
+        bg(ctx, (0.03, 0.03, 0.06))
+        end = t >= run
+        # current level: the last one that has started
+        L = levels[0]
+        for cand in levels:
+            if t >= cand["start"]:
+                L = cand
+        acc = hsv((hue + 0.18 * (L["lv"] - 1)) % 1, 0.85, 1.0)
+        lt = t - L["start"]
+        if lt < 0:
+            val = 0.0
+        elif lt < L["run"]:
+            val = round(round(lt * fps) / fps * L["speed"], 2)
+            if round(lt * fps) == L["n"]:
+                val = L["target"]                    # exact, no float drift
+        else:
+            val = round(L["run"] * L["speed"], 2)    # stopped past the target
+        hit = abs(val - L["target"]) < 1e-6
+
+        if end:
+            text(ctx, "COMMENT YOUR LEVEL", W / 2, 330, 76, col=(1, 0.85, 0.2), outline=8)
+            text(ctx, "new challenge every day · follow", W / 2, 430, 46, col=(0.85, 0.85, 0.9), outline=4)
+        else:
+            # level badge
+            rrect(ctx, W / 2 - 230, 215, 460, 100, 50)
+            ctx.set_source_rgba(*acc, 0.95)
+            ctx.fill()
+            text(ctx, f"LEVEL {L['lv']} / {len(levels)}", W / 2, 285, 60, col=(0.05, 0.05, 0.1), max_w=420)
+            text(ctx, "PAUSE AT EXACTLY", W / 2, 410, 64, outline=7)
+            text(ctx, f"{L['target']:.2f}", W / 2, 580, 180, col=acc, outline=12)
+
+        cx, cy, R = W / 2, 1030, 320
+        ctx.new_path()
+        ctx.arc(cx, cy, R, 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.06)
+        ctx.fill()
+        ctx.new_path()
+        ctx.set_line_width(26)
+        ctx.set_source_rgba(*acc, 0.9)
+        ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (val % 1.0))
+        ctx.stroke()
+        if end:
+            text(ctx, "3 / 3 ?", cx, cy + 60, 165, col=(1, 1, 1), outline=10)
+        else:
+            text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=(0.3, 1, 0.4) if hit else (1, 1, 1),
+                 outline=10, font="DejaVu Sans Mono")
+
+        if end:
+            rrect(ctx, 90, 1375, W - 180, 120, 36)
+            ctx.set_source_rgba(1, 0.25, 0.3, 0.9)
+            ctx.fill()
+            text(ctx, "Missed one? Try again", W / 2, 1458, 62, outline=6, max_w=W - 240)
+        elif lt >= L["run"]:
+            text(ctx, "NEXT LEVEL, FASTER" if L["lv"] < len(levels) else "LAST ONE...",
+                 W / 2, 1440, 56, col=(1, 0.85, 0.2), outline=5)
+        else:
+            speed_lbl = ["slow", "fast", "insane", "impossible"][min(L["lv"] - 1, 3)]
+            text(ctx, f"speed: {speed_lbl}", W / 2, 1440, 48, col=(0.75, 0.75, 0.8), outline=4)
+        v.emit()
+    v.close()
+    return {
+        "length_s": round(dur, 1),
+        "params": {"targets": targets, "speeds": [round(L["speed"], 3) for L in levels],
+                   "hit_frames": [round(L["start"] * fps) + L["n"] for L in levels]},
+        "title": rng.choice(TITLES).format(last=f"{targets[-1]:.2f}"),
+        "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "levels",
+                 "challenge", "reflex test"],
+        "hashtags": "#shorts #challenge #stopwatch #reactiontest #pausechallenge",
+    }
