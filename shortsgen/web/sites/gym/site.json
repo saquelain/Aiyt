@@ -37,5 +37,5 @@
   9
  ],
  "filename": "Gym.tsx",
- "code": "<section className=\"h-[540px]\">\n  <img src={hero} />\n  <h1 className=\"font-[Anton]\">\n    Get strong in\n    <Gradient>12 weeks</Gradient>\n  </h1>\n  <MovingButton>\n    Start your free week\n  </MovingButton>\n</section>"
+ "code": "<section className=\"h-[530px]\">\n  <img src={hero} />\n  <h1 className=\"tracking-tight\">\n    Get strong in\n    <em className=\"font-serif\">\n      12 weeks.\n    </em>\n  </h1>\n  <MovingButton>\n    Start your free week\n  </MovingButton>\n</section>"
 }

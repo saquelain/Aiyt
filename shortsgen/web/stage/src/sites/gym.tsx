@@ -1,115 +1,114 @@
-// Iron Pulse (made-up gym): cinematic dark redesign with real photography.
-import { IconArrowRight, IconBarbell, IconCheck, IconFlame, IconStarFilled, IconUsers, IconTrophy } from "@tabler/icons-react";
+// Iron Pulse (made-up strength studio): monochrome editorial redesign, black-and-white
+// photography, Inter Tight with Instrument Serif italic accents, one warm accent colour.
+import { IconArrowRight, IconArrowUpRight, IconMenu2 } from "@tabler/icons-react";
 import { Button as MovingButton } from "@/components/ui/moving-border";
 import { Logo } from "../Logo";
 
 const img = (k: string) => `./img/${k}.jpg`;
-const display = { fontFamily: '"Anton", sans-serif' };
+const tight = { fontFamily: '"Inter Tight Variable", sans-serif' };
+const serif = { fontFamily: '"Instrument Serif", serif' };
+const ACC = "text-[#ff6b3d]";
 
-const PROGRAMS = [
-  { k: "gym-barbell", name: "Strength" },
-  { k: "gym-ropes", name: "Conditioning" },
-  { k: "gym-dumbbell", name: "Hypertrophy" },
+const METHOD = [
+  { k: "gym-deadlift", n: "01", name: "Strength", note: "Barbell basics, coached" },
+  { k: "gym-pullup", n: "02", name: "Conditioning", note: "Short, hard, done" },
+  { k: "gym-bw", n: "03", name: "Technique", note: "Small groups, real feedback" },
 ];
 const PLANS = [
-  { name: "Basic", price: 29, note: "Gym floor, 5am – 11pm" },
-  { name: "Plus", price: 49, note: "Everything + all 40 classes", popular: true },
-  { name: "Elite", price: 89, note: "Plus a personal coach" },
+  { name: "Floor", price: 29, note: "Open gym, 5am – 11pm" },
+  { name: "Studio", price: 49, note: "Floor + all 40 classes", popular: true },
+  { name: "Coached", price: 89, note: "Studio + a personal coach" },
 ];
 
 export function GymAfter() {
   return (
-    <div className="bg-[#080808] pb-2 text-white">
+    <div className="bg-[#0c0c0c] pb-2 text-[#f2efe9]" style={tight}>
       {/* hero */}
-      <section className="relative h-[540px] overflow-hidden">
-        <img src={img("gym-hero")} className="absolute inset-0 h-full w-full object-cover object-[60%_20%]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-[#080808]" />
-        <div className="absolute -left-20 bottom-10 h-64 w-64 rounded-full bg-lime-400/25 blur-[90px]" />
+      <section className="relative h-[530px] overflow-hidden">
+        <img src={img("gym-hero")} className="absolute inset-0 h-full w-full scale-105 object-cover object-[50%_35%] grayscale brightness-[1.35] contrast-[1.1]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-[#0c0c0c]" />
         <nav className="relative flex items-center justify-between px-5 pt-5">
-          <div className="flex items-center gap-2 text-[24px] tracking-wide" style={display}>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-300 text-black"><IconBarbell size={20} /></span>
-            IRON<span className="text-lime-300">PULSE</span>
+          <div className="flex items-center gap-2 text-[14px] font-bold tracking-[0.28em]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ff6b3d] shadow-[0_0_12px_#ff6b3d]" /> IRON PULSE
           </div>
-          <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold backdrop-blur-md">Open 5am – 11pm</span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold backdrop-blur-md">Join</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-md"><IconMenu2 size={16} /></span>
+          </div>
         </nav>
         <div className="absolute inset-x-0 bottom-0 px-5 pb-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300/40 bg-lime-300/15 px-3 py-1 text-[12px] font-bold text-lime-300 backdrop-blur-md">
-            <IconFlame size={14} /> New · 12-week strength plan
-          </span>
-          <h1 id="headline" className="mt-3 text-[70px] uppercase leading-[0.9]" style={display}>
-            Get strong<br />in <span className="bg-gradient-to-r from-lime-300 to-emerald-400 bg-clip-text text-transparent">12 weeks</span>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#f2efe9]/60">Strength studio · since 2014</div>
+          <h1 id="headline" className="mt-3 text-[54px] font-semibold leading-[0.98] tracking-[-0.045em]">
+            Get strong in<br /><span className={"text-[62px] font-normal italic tracking-[-0.01em] " + ACC} style={serif}>12&nbsp;weeks.</span>
           </h1>
-          <p className="mt-3 max-w-[340px] text-[15px] leading-relaxed text-white/70">Coached plans, serious equipment and every class included. No contracts.</p>
+          <p className="mt-3 max-w-[330px] text-[15px] leading-relaxed text-[#f2efe9]/65">A coached plan, a calm floor and every class included. No contracts.</p>
           <div id="cta" className="mt-5">
             <MovingButton as="div" borderRadius="1.1rem" duration={2400} containerClassName="h-[58px] w-full"
-              borderClassName="bg-[radial-gradient(#ecfccb_40%,transparent_60%)]"
-              className="justify-between border-lime-200/40 bg-lime-300 px-5 text-[17px] font-bold text-black">
+              borderClassName="bg-[radial-gradient(#ff6b3d_40%,transparent_60%)]"
+              className="justify-between border-white/30 bg-[#f2efe9] px-5 text-[17px] font-semibold text-[#0c0c0c]">
               Start your free week
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-lime-300"><IconArrowRight size={18} /></span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff6b3d] text-white"><IconArrowRight size={18} /></span>
             </MovingButton>
           </div>
         </div>
       </section>
 
-      {/* stats */}
-      <section className="grid grid-cols-3 gap-2.5 px-5 pt-4">
-        {[[IconStarFilled, "4.9", "rating"], [IconUsers, "40+", "classes"], [IconTrophy, "24", "coaches"]].map(([I, v, l]: any) => (
-          <div key={l} className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3.5">
-            <I size={16} className="text-lime-300" />
-            <div className="mt-1 text-[30px] leading-none" style={display}>{v}</div>
-            <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/50">{l}</div>
-          </div>
+      {/* numbers */}
+      <section className="mx-5 mt-3 grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-4 text-center">
+        {[["4.9", "rating"], ["40+", "classes"], ["24", "coaches"]].map(([v, l]) => (
+          <div key={l}><div className="text-[30px] font-semibold tracking-[-0.04em]">{v}</div><div className="text-[11px] uppercase tracking-[0.2em] text-[#f2efe9]/45">{l}</div></div>
         ))}
       </section>
 
-      {/* programs */}
-      <section className="pt-9">
-        <h2 className="px-5 text-[34px] uppercase leading-none" style={display}>Train <span className="text-lime-300">your way</span></h2>
-        <div className="mt-4 flex gap-3 overflow-hidden pl-5">
-          {PROGRAMS.map(p => (
-            <div key={p.k} className="relative h-[230px] w-[168px] shrink-0 overflow-hidden rounded-[22px] border border-white/10">
-              <img src={img(p.k)} className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between">
-                <span className="text-[20px] uppercase" style={display}>{p.name}</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-lime-300 text-black"><IconArrowRight size={15} /></span>
+      {/* method */}
+      <section className="px-5 pt-9">
+        <div className={"text-[11px] font-bold uppercase tracking-[0.24em] " + ACC}>The method</div>
+        <h2 className="mt-1 text-[38px] font-semibold leading-none tracking-[-0.045em]">Train with <span className="text-[44px] font-normal italic" style={serif}>intent</span></h2>
+        <div className="mt-5 space-y-3">
+          {METHOD.map(m => (
+            <div key={m.n} className="flex items-center gap-4 rounded-[22px] border border-white/10 bg-white/[0.03] p-2.5 pr-4">
+              <img src={img(m.k)} className="h-[78px] w-[78px] rounded-2xl object-cover grayscale" />
+              <div className="flex-1">
+                <div className="text-[11px] font-semibold tracking-[0.2em] text-[#f2efe9]/40">{m.n}</div>
+                <div className="text-[21px] font-semibold tracking-[-0.03em]">{m.name}</div>
+                <div className="text-[13px] text-[#f2efe9]/55">{m.note}</div>
               </div>
+              <IconArrowUpRight size={20} className="text-[#f2efe9]/50" />
             </div>
           ))}
         </div>
       </section>
 
-      {/* pricing */}
+      {/* membership */}
       <section className="px-5 pt-9">
-        <h2 className="text-[34px] uppercase leading-none" style={display}>Simple <span className="text-lime-300">pricing</span></h2>
-        <div id="plans" className="mt-4 space-y-3">
-          {PLANS.map(p => {
-            const body = (
-              <div className={"flex items-center justify-between rounded-[20px] px-5 py-4 " + (p.popular ? "border border-lime-300/60 bg-lime-300/[0.07] shadow-[0_0_40px_-8px_rgba(190,242,100,0.55)]" : "border border-white/10 bg-white/[0.04]")}>
-                <div>
-                  <div className="flex items-center gap-2 text-[18px] font-bold">{p.name}
-                    {p.popular && <span className="rounded-full bg-lime-300 px-2 py-0.5 text-[10px] font-extrabold uppercase text-black">Popular</span>}</div>
-                  <div className="mt-0.5 flex items-center gap-1 text-[13px] text-white/60"><IconCheck size={14} className="text-lime-300" />{p.note}</div>
-                </div>
-                <div className="text-right"><span className="text-[34px] leading-none" style={display}>${p.price}</span><span className="text-[12px] text-white/50">/mo</span></div>
+        <div className={"text-[11px] font-bold uppercase tracking-[0.24em] " + ACC}>Membership</div>
+        <h2 className="mt-1 text-[38px] font-semibold leading-none tracking-[-0.045em]">Simple <span className="text-[44px] font-normal italic" style={serif}>pricing</span></h2>
+        <div id="plans" className="mt-5 space-y-2.5">
+          {PLANS.map(p => (
+            <div key={p.name} className={"flex items-center justify-between rounded-[20px] px-5 py-4 " +
+              (p.popular ? "bg-[#f2efe9] text-[#0c0c0c] shadow-[0_20px_50px_-20px_rgba(255,107,61,0.55)]" : "border border-white/10")}>
+              <div>
+                <div className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]">{p.name}
+                  {p.popular && <span className="rounded-full bg-[#ff6b3d] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Most popular</span>}</div>
+                <div className={"mt-0.5 text-[13px] " + (p.popular ? "text-black/55" : "text-[#f2efe9]/55")}>{p.note}</div>
               </div>
-            );
-            return <div key={p.name}>{body}</div>;
-          })}
+              <div className="flex items-baseline gap-0.5"><span className="text-[34px] font-semibold tracking-[-0.05em]">${p.price}</span><span className={"text-[12px] " + (p.popular ? "text-black/50" : "text-[#f2efe9]/45")}>/mo</span></div>
+            </div>
+          ))}
         </div>
-        <div className="flex items-center justify-center gap-2.5 py-6 text-[12px] text-white/50">
-          Cancel anytime · pay with <Logo name="siApplepay" size={26} color="#a3a3a3" /><Logo name="siGooglepay" size={26} color="#a3a3a3" /><Logo name="siVisa" size={22} color="#a3a3a3" />
+        <div className="flex items-center justify-center gap-2.5 py-6 text-[12px] text-[#f2efe9]/45">
+          Cancel anytime · <Logo name="siApplepay" size={26} color="#8a857d" /><Logo name="siGooglepay" size={26} color="#8a857d" /><Logo name="siVisa" size={22} color="#8a857d" />
         </div>
       </section>
 
-      {/* closing photo */}
+      {/* closing */}
       <section className="px-5">
-        <div className="relative h-[200px] overflow-hidden rounded-[24px]">
-          <img src={img("gym-rack")} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/90 to-black/20" />
-          <div className="absolute inset-y-0 left-5 flex flex-col justify-center">
-            <div className="text-[32px] uppercase leading-[0.95]" style={display}>First week<br /><span className="text-lime-300">on us.</span></div>
-            <div className="mt-2 text-[13px] text-white/60">No card needed.</div>
+        <div className="relative h-[230px] overflow-hidden rounded-[26px]">
+          <img src={img("gym-floor")} className="absolute inset-0 h-full w-full object-cover grayscale" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+          <div className="absolute inset-x-5 bottom-5">
+            <div className="text-[34px] font-semibold leading-[1] tracking-[-0.045em]">First week<br /><span className={"text-[40px] font-normal italic " + ACC} style={serif}>on us.</span></div>
+            <div className="mt-1.5 text-[13px] text-[#f2efe9]/60">No card needed.</div>
           </div>
         </div>
       </section>
