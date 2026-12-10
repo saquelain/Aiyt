@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* components/ui is git-ignored (fetched at build time), and Tailwind skips ignored files unless told */
+@source "./components/ui";
 /* dark everywhere except inside a light-themed site (.light) */
 @custom-variant dark (&:where(.dark *):not(:where(.light, .light *)));
 

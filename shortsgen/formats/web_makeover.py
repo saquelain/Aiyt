@@ -55,8 +55,8 @@ def ensure_stage():
         _run(["npm", "ci", "--no-audit", "--no-fund"], "npm ci")
     dist = os.path.join(STAGE, "dist", "index.html")
     src = max(_newest(os.path.join(STAGE, "src")), os.path.getmtime(os.path.join(STAGE, "index.html")))
-    if not os.path.exists(dist) or os.path.getmtime(dist) < src:
-        _run(["npm", "run", "build"], "stage build (fetches Aceternity components, needs ui.aceternity.com)")
+    if not os.path.exists(dist) or os.path.getmtime(dist) < src or not os.path.isdir(os.path.join(STAGE, "public", "img")):
+        _run(["npm", "run", "build"], "stage build (fetches Aceternity components and Unsplash photos: needs ui.aceternity.com, images.unsplash.com)")
 
 
 def make(out, seed=1, **opts):
@@ -86,7 +86,7 @@ def make(out, seed=1, **opts):
     base = os.path.abspath(out[:-4])
     episode = dict(ep=ep, site=sid, before_html=open(os.path.join(SITES, sid, "before.html")).read(),
                    issues=issues, fixes=fixes, code=meta["code"], filename=meta["filename"],
-                   score=[sb, sa], fps=fps, times=times)
+                   score=[sb, sa], fps=fps, times=times, seed=seed)
     with open(base + ".ep.json", "w") as f:
         json.dump(episode, f, ensure_ascii=False)
     ensure_stage()

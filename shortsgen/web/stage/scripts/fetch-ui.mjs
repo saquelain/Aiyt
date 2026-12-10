@@ -6,9 +6,8 @@ import path from "node:path";
 
 const COMPONENTS = [
   "spotlight-new", "sparkles", "background-beams", "moving-border", "text-generate-effect",
-  "hover-border-gradient", "pointer-highlight", "code-block", "hero-highlight", "flip-words",
-  "lamp", "background-gradient", "meteors", "bento-grid", "glowing-effect", "wobble-card",
-  "infinite-moving-cards", "colourful-text", "noise-background",
+  "pointer-highlight", "code-block", "background-gradient", "meteors", "stars-background",
+  "shooting-stars",
 ];
 const root = path.resolve(import.meta.dirname, "..");
 const seen = new Set();

@@ -37,5 +37,5 @@
   9
  ],
  "filename": "Repair.tsx",
- "code": "<WobbleCard className=\"bg-blue-600\">\n  <h1>Cracked screen?\n    Fixed in 30 min.</h1>\n</WobbleCard>\n<MovingButton borderRadius=\"1rem\">\n  <IconPhoneCall /> Call 555-0142\n</MovingButton>"
+ "code": "<section>\n  <StarsBackground />\n  <ShootingStars />\n  <h1>Cracked screen?\n    Fixed in <b>30 min.</b>\n  </h1>\n  <MovingButton>\n    <IconPhoneCall /> Call 555-0142\n  </MovingButton>\n</section>"
 }

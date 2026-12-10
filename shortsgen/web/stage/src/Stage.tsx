@@ -18,7 +18,7 @@ import { Logo } from "./Logo";
 import { SITES } from "./sites";
 
 // phone viewport (the page is 416 CSS px wide, like a real phone)
-const VX = 62, VY = 223, VW = 416, VH = 510;
+const VX = 62, VY = 214, VW = 416, VH = 528;
 type Box = [number, number, number, number];
 
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -79,7 +79,11 @@ export function Stage({ ep }: { ep: any }) {
   };
 
   useLayoutEffect(() => {
-    if (before && after) document.fonts.ready.then(() => (window.__READY__ = true));
+    if (!before || !after) return;
+    // photos decoded before the first frame, so they never pop in
+    const imgs = Array.from(afterRef.current!.querySelectorAll("img"));
+    Promise.all([document.fonts.ready, ...imgs.map(i => i.decode().catch(() => { throw new Error(`image failed: ${i.src}`); }))])
+      .then(() => (window.__READY__ = true));
   }, [before, after]);
 
   const nI = ep.issues.length, nF = ep.fixes.length;
@@ -126,17 +130,17 @@ export function Stage({ ep }: { ep: any }) {
       <BackgroundBeams className="opacity-60" />
 
       {/* header */}
-      <div className="absolute left-0 right-0 top-[78px] flex justify-center">
+      <div className="absolute left-0 right-0 top-[68px] flex justify-center">
         <MovingButton as="div" borderRadius="999px" duration={2600} containerClassName="h-9 w-60"
           borderClassName="bg-[radial-gradient(#38bdf8_40%,transparent_60%)]"
           className="gap-2 border-neutral-800 bg-neutral-950/90 text-[15px] font-semibold tracking-wide text-white">
           <IconSparkles size={16} className="text-sky-400" /> Website Makeover · #{ep.ep}
         </MovingButton>
       </div>
-      <div key={phase} className="headline absolute left-4 right-4 top-[112px] text-center">
+      <div key={phase} className="headline absolute left-4 right-4 top-[106px] text-center">
         <TextGenerateEffect words={headline} duration={0.4} className="[&_.text-2xl]:text-[30px] [&_.text-2xl]:leading-tight [&_.mt-4]:mt-0 [&_span]:bg-gradient-to-b [&_span]:from-white [&_span]:to-neutral-400 [&_span]:bg-clip-text [&_span]:text-transparent" />
       </div>
-      <div className="absolute left-0 right-0 top-[166px] flex justify-center">
+      <div className="absolute left-0 right-0 top-[156px] flex justify-center">
         <motion.div key={score + scoreTone} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.3 }}
           className={"flex items-baseline gap-1 rounded-2xl border px-5 py-1 font-bold backdrop-blur " +
             (scoreTone === "bad" ? "border-red-500/50 bg-red-500/15 text-red-300 shadow-[0_0_30px_rgba(239,68,68,0.45)]" :
@@ -210,7 +214,8 @@ export function Stage({ ep }: { ep: any }) {
             <MovingButton as="div" borderRadius="1rem" containerClassName="h-12 w-60" className="flex gap-2 border-neutral-800 bg-neutral-950 text-[16px] font-semibold text-white">
               <IconMessage size={20} /> Comment a website type
             </MovingButton>
-            <div className="flex items-center gap-2 text-[12px] text-neutral-400">
+            <div className="text-[13px] font-medium text-neutral-300">New makeover every day · follow for #{ep.ep + 1}</div>
+            <div className="flex items-center gap-2 text-[12px] text-neutral-500">
               built with <Logo name="siReact" size={16} /> React <Logo name="siTailwindcss" size={16} /> Tailwind <span className="font-semibold text-neutral-200">Aceternity UI</span>
             </div>
           </motion.div>
@@ -223,9 +228,6 @@ export function Stage({ ep }: { ep: any }) {
       )}
       {after && phase === "after" && t >= T.tE && iFix >= 0 && t - T.tE - iFix * T.DF > 0.5 && (
         <Label key={"f" + iFix} box={after.boxes[iFix]} scroll={sAfter} text={ep.fixes[iFix][1]} tone="good" />
-      )}
-      {phase === "end" && (
-        <div className="absolute left-0 right-0 top-[745px] text-center text-[14px] text-neutral-400">new makeover every day · follow for #{ep.ep + 1}</div>
       )}
     </div>
   );

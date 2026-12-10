@@ -18,7 +18,7 @@ const stills = si > 0 ? process.argv[si + 1].split(",").map(Number).sort((a, b) 
 const ep = JSON.parse(fs.readFileSync(epPath, "utf8"));
 const fps = ep.fps || 30;
 const dist = path.resolve(import.meta.dirname, "dist");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".jpg": "image/jpeg" };
 
 const server = http.createServer((req, res) => {
   const f = path.join(dist, decodeURIComponent(req.url.split("?")[0]) === "/" ? "index.html" : decodeURIComponent(req.url.split("?")[0]));
@@ -35,7 +35,12 @@ const errors = [];
 page.on("pageerror", e => errors.push(String(e)));
 // offline: only our local server (Aceternity's optional remote noise textures are skipped)
 await page.route("**/*", r => r.request().url().startsWith(base) || r.request().url().startsWith("about:") ? r.continue() : r.abort());
-await page.addInitScript(e => { window.__EP__ = e; }, ep);
+await page.addInitScript(e => {
+  window.__EP__ = e;
+  // seeded Math.random (particles, stars): the same episode renders the same video
+  let a = (e.seed ?? 1) >>> 0 || 1;
+  Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}, ep);
 // the fake clock must be paused: installed alone it still flows with real time
 await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
 await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));

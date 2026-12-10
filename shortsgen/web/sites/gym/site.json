@@ -37,5 +37,5 @@
   9
  ],
  "filename": "Gym.tsx",
- "code": "<Spotlight />\n<h1>Get strong in\n  <Accent>12 weeks.</Accent>\n</h1>\n<MovingButton borderRadius=\"1rem\">\n  <IconFlame /> Start your free week\n</MovingButton>"
+ "code": "<section className=\"h-[540px]\">\n  <img src={hero} />\n  <h1 className=\"font-[Anton]\">\n    Get strong in\n    <Gradient>12 weeks</Gradient>\n  </h1>\n  <MovingButton>\n    Start your free week\n  </MovingButton>\n</section>"
 }

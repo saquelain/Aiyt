@@ -4,11 +4,16 @@
   "type": "module",
   "scripts": {
     "fetch-ui": "node scripts/fetch-ui.mjs",
-    "build": "node scripts/fetch-ui.mjs && vite build"
+    "build": "node scripts/fetch-ui.mjs && node scripts/fetch-img.mjs && vite build",
+    "fetch-img": "node scripts/fetch-img.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "@tabler/icons-react": "^3.31.0",
     "@tsparticles/engine": "^3.8.1",
     "@tsparticles/react": "^3.0.0",

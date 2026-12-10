@@ -38,5 +38,5 @@
   9
  ],
  "filename": "Bakery.tsx",
- "code": "<h1 id=\"headline\">\n  Fresh bread, baked at{\" \"}\n  <Highlight>6 AM.</Highlight>\n</h1>\n<MovingButton borderRadius=\"1rem\">\n  Order for pickup <IconArrowRight />\n</MovingButton>"
+ "code": "<section className=\"h-[530px]\">\n  <img src={hero} />\n  <h1 className=\"font-serif\">\n    Fresh bread, baked at\n    <em>6 AM.</em>\n  </h1>\n  <MovingButton>\n    Order for pickup <IconArrow />\n  </MovingButton>\n</section>"
 }
