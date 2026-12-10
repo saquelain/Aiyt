@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Aceternity UI source: fetched at build time, never committed (licence forbids redistribution)
+src/components/ui/
