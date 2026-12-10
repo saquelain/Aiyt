@@ -42,7 +42,7 @@ export const THEMES: Theme[] = [
     body: '"Newsreader Variable"', head: '"Big Shoulders Display Variable"', accentFont: '"Newsreader Variable"',
     headCls: "text-[56px] font-extrabold leading-[0.92] tracking-[-0.01em]", accentCls: "text-[48px] italic font-normal normal-case tracking-[-0.02em]", upper: true, hw: "font-bold", h2: "text-[40px]" },
 ];
-export const DEFAULT = 0;
+export const DEFAULT = 3; // the owner picked #4 (Newsreader + League Gothic, refined elegance) on 12-10
 
 const STEPS = [
   ["01", "Walk in or book", "No appointment needed before 6pm."],
