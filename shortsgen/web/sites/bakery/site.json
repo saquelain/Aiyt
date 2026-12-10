@@ -1,0 +1,5 @@
+{"name": "bakery", "what": "bakery website",
+ "issues": [["#banner", "Yellow on white? Can't read it"], ["#nav", "11 tiny links"], ["#wall", "Wall of grey text"], ["#order", "Where do I order?!"]],
+ "fixes": [["#headline", "Clear headline"], ["#cta", "One big button"], ["#menu", "Menu you can scan"]],
+ "css": ["#headline {", "  font: 800 40px Inter;", "  letter-spacing: -1.5px;", "}", "#cta {", "  background: #2b1d14;", "  border-radius: 16px;", "  padding: 17px;", "}"],
+ "score": [2, 9]}

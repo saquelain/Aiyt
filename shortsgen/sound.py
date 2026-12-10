@@ -110,3 +110,37 @@ class Mix:
             w.setsampwidth(2)
             w.setframerate(SR)
             w.writeframes((b * 32767).astype(np.int16).tobytes())
+
+
+# chord progressions as scale degrees in a major key (semitones of each chord's root)
+PROGRESSIONS = [(0, 7, 9, 5), (9, 5, 0, 7), (0, 9, 5, 7), (5, 7, 9, 9), (0, 4, 9, 5)]
+MAJOR = {0: (0, 4, 7), 5: (0, 4, 7), 7: (0, 4, 7), 9: (0, 3, 7), 4: (0, 3, 7), 2: (0, 3, 7)}
+
+
+def song(duration, seed=0, bpm=100, vol=1.0):
+    """An original, upbeat background track (no samples): soft chord pads, a plucked
+    arpeggio and a light beat. Different key, progression and pattern per seed."""
+    rng = np.random.default_rng(seed)
+    key = 220.0 * 2 ** (int(rng.integers(0, 7)) / 12)          # A3..E4
+    prog = PROGRESSIONS[int(rng.integers(len(PROGRESSIONS)))]
+    pattern = rng.permutation([0, 1, 2, 3, 2, 1, 3, 0])
+    beat_s = 60 / bpm
+    bar = 4 * beat_s
+    out = np.zeros(int(SR * (duration + 2)))
+    t_bar = _t(bar + 0.3)
+    n_bars = int(np.ceil(duration / bar))
+    for b in range(n_bars):
+        root = prog[b % 4]
+        f0 = key * 2 ** (root / 12)
+        notes = [f0 * 2 ** (iv / 12) for iv in MAJOR[root]]
+        # pad: three detuned sines with a slow swell
+        env = np.minimum(1, t_bar / 0.25) * np.exp(-t_bar * 0.6)
+        pad = sum(np.sin(2 * np.pi * f * t_bar) + 0.5 * np.sin(2 * np.pi * f * 1.003 * t_bar) for f in notes)
+        _add(out, b * bar, 0.05 * vol * pad * env)
+        _add(out, b * bar, tone(f0 / 2, bar * 0.9, 0.22 * vol, decay=1.2, harmonics=(1, 0.4)))   # bass
+        arp = notes + [notes[0] * 2]
+        for i in range(8):                                                   # eighth-note pluck
+            f = arp[pattern[i]] * 2
+            _add(out, b * bar + i * beat_s / 2, tone(f, 0.35, 0.11 * vol, decay=9, harmonics=(1, 0.25, 0.08)))
+    _add(out, 0, beat(duration, bpm=bpm, seed=seed, root=key / 4, vol=0.55 * vol))
+    return out[: int(SR * duration)]

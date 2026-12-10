@@ -1,0 +1,5 @@
+{"what": "phone repair website",
+ "issues": [["#fonts", "4 fonts in one line"], ["#list", "Every price says “ask”"], ["#news", "News from 2014"], ["#contact", "No phone number?!"]],
+ "fixes": [["#headline", "Says what they do"], ["#call", "Tap to call"], ["#services", "Real prices + times"]],
+ "css": ["#call {", "  background: #2f6bff;", "  border-radius: 16px;", "}", ".svc {", "  display: flex;", "  gap: 14px;", "}"],
+ "score": [2, 9]}

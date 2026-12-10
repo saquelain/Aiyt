@@ -1,0 +1,5 @@
+{"what": "gym website",
+ "issues": [["#logo", "Pixel font from 1998"], ["#hero", "Red on black = eye pain"], ["#btns", "5 buttons, no idea which"], ["#plans", "Prices hidden in a table"]],
+ "fixes": [["#headline", "Big, clear promise"], ["#cta", "One obvious button"], ["#plans", "Pricing you get in 2 sec"]],
+ "css": ["#cta {", "  background: #c6ff3d;", "  font-weight: 800;", "}", ".plan.pop {", "  border: 2px solid #c6ff3d;", "  border-radius: 18px;", "}"],
+ "score": [1, 9]}
