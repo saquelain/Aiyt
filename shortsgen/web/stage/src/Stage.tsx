@@ -121,7 +121,7 @@ export function Stage({ ep }: { ep: any }) {
 
   const wipe = t >= T.tD ? ease((t - T.tD) / (T.DW * 0.85)) : 0;
   const edge = VH * wipe;
-  const headline = { rate: "Rating this website", code: "Let's fix it", after: "After the makeover", end: "Which site should I fix next?" }[phase];
+  const headline = { rate: "Rating this website", code: "Let's fix it", after: "After the makeover", end: "Want YOUR site fixed?" }[phase];
   const typed = phase === "code" ? Math.floor(ep.code.length * Math.min(1, Math.max(0, (t - T.tC - 0.3) / 2.0))) : ep.code.length;
 
   return (
@@ -211,10 +211,10 @@ export function Stage({ ep }: { ep: any }) {
         {phase === "end" && (
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
             className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-3 rounded-3xl border border-white/10 bg-neutral-950/90 p-4 backdrop-blur">
-            <MovingButton as="div" borderRadius="1rem" containerClassName="h-12 w-60" className="flex gap-2 border-neutral-800 bg-neutral-950 text-[16px] font-semibold text-white">
-              <IconMessage size={20} /> Comment a website type
+            <MovingButton as="div" borderRadius="1rem" containerClassName="h-12 w-64" className="flex gap-2 border-neutral-800 bg-neutral-950 text-[16px] font-semibold text-white">
+              <IconMessage size={20} /> Comment your website
             </MovingButton>
-            <div className="text-[13px] font-medium text-neutral-300">New makeover every day · follow for #{ep.ep + 1}</div>
+            <div className="text-[13px] font-medium text-neutral-300">Your own site only · free redesign · follow for #{ep.ep + 1}</div>
             <div className="flex items-center gap-2 text-[12px] text-neutral-500">
               built with <Logo name="siReact" size={16} /> React <Logo name="siTailwindcss" size={16} /> Tailwind <span className="font-semibold text-neutral-200">Aceternity UI</span>
             </div>

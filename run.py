@@ -203,6 +203,33 @@ def cmd_channel(a):
               f"{v.get('privacy', '?'):8} {(v.get('publishAt') or v.get('published') or '')[:16]}  {title}")
 
 
+def cmd_submissions(a):
+    """Website Makeover: list comments on web_makeover Shorts that name a website, so a
+    real site is only redesigned when its owner asked (see CLAUDE.md, web_makeover)."""
+    import re
+    from shortsgen import yt
+    vids = {r["video_id"]: r["exp"] for r in load_jsonl(MANIFEST) if r.get("format") == "web_makeover" and r.get("video_id")}
+    dom = re.compile(r"(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?:/\S*)?", re.I)
+    n = 0
+    for vid, exp in vids.items():
+        req = yt.api().commentThreads().list(part="snippet", videoId=vid, maxResults=100, textFormat="plainText")
+        while req is not None:
+            try:
+                r = req.execute()
+            except Exception as e:  # not public yet (comments closed) or comments off
+                print(f"{exp:7} skipped (not public yet, or comments off)")
+                break
+            for it in r.get("items", []):
+                c = it["snippet"]["topLevelComment"]["snippet"]
+                text = c["textDisplay"].replace("\n", " ")
+                sites = sorted({m.group(1).lower() for m in dom.finditer(text)})
+                if sites or a.all:
+                    n += 1
+                    print(f"{exp:7} {c['publishedAt'][:10]}  {c['authorDisplayName'][:24]:24} {','.join(sites) or '-':30} {text[:120]}")
+            req = yt.api().commentThreads().list_next(req, r)
+    print(f"{n} comment(s) on {len(vids)} makeover video(s)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -226,9 +253,11 @@ def main():
     sub.add_parser("retention")
     c = sub.add_parser("channel")
     c.add_argument("--limit", type=int, default=100)
+    sm = sub.add_parser("submissions")
+    sm.add_argument("--all", action="store_true", help="every comment, not only ones naming a website")
     a = ap.parse_args()
     {"make": cmd_make, "frames": cmd_frames, "upload": cmd_upload, "stats": cmd_stats, "report": cmd_report,
-     "plan": cmd_plan, "retention": cmd_retention, "channel": cmd_channel}[a.cmd](a)
+     "plan": cmd_plan, "retention": cmd_retention, "channel": cmd_channel, "submissions": cmd_submissions}[a.cmd](a)
 
 
 if __name__ == "__main__":

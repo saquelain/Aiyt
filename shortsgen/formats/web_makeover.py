@@ -118,7 +118,8 @@ def make(out, seed=1, **opts):
         "title": title[:100],
         "description_extra": ("The 'before' site is a made-up example I built to show common web design mistakes; "
                               "the 'after' is a real React redesign using Aceternity UI components, Tabler icons "
-                              "and Tailwind CSS. Which kind of website should I fix next? Tell me in the comments."),
+                              "and Tailwind CSS. Own a small business website? Comment its address and I may redesign it "
+                              "for free in a future episode (only submit a site you own or run)."),
         "tags": ["web design", "web development", "aceternity ui", "react", "tailwind css", "ui design",
                  "website redesign", "frontend", "coding", "before and after"],
         "hashtags": "#shorts #webdesign #webdevelopment #react #tailwindcss #uidesign",
