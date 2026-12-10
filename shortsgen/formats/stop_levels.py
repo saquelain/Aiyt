@@ -10,8 +10,8 @@ from .. import sound
 from ..canvas import Video, bg, hsv, rrect, text, W
 
 TITLES = [
-    "Only 1 in 1000 can beat level 3 ⏱️",
-    "3 levels: pause at exactly {last} ⏱️ (level 3 is impossible)",
+    "Only 1 in 1000 can beat level {n} ⏱️",
+    "{n} levels: pause at exactly {last} ⏱️ (level {n} is impossible)",
 ]
 
 LEVEL_T = 2.6      # real seconds of counting per level (target sits at 80%)
@@ -22,12 +22,13 @@ def make(out, seed=1, **opts):
     rng = random.Random(seed)
     fps = 30
     targets = [round(float(x), 2) for x in opts.get("targets", "3.33,6.66,9.99").split(",")]
+    level_t = float(opts.get("level_t", LEVEL_T))   # shorter levels keep 4-level videos <=12.5s
     levels, t0 = [], 0.3
     for i, tg in enumerate(targets):
-        n = round(LEVEL_T * 0.8 * fps)               # frame index that shows the target
+        n = round(level_t * 0.8 * fps)               # frame index that shows the target
         speed = tg * fps / n                         # timer seconds per real second
-        levels.append({"start": t0, "target": tg, "speed": speed, "n": n, "run": LEVEL_T, "lv": i + 1})
-        t0 += LEVEL_T + GAP
+        levels.append({"start": t0, "target": tg, "speed": speed, "n": n, "lv": i + 1, "run": level_t})
+        t0 += level_t + GAP
     run = t0
     dur = run + 1.6
     hue = rng.random()
@@ -87,7 +88,7 @@ def make(out, seed=1, **opts):
         ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (val % 1.0))
         ctx.stroke()
         if end:
-            text(ctx, "3 / 3 ?", cx, cy + 60, 165, col=(1, 1, 1), outline=10)
+            text(ctx, f"{len(levels)} / {len(levels)} ?", cx, cy + 60, 165, col=(1, 1, 1), outline=10)
         else:
             text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=(0.3, 1, 0.4) if hit else (1, 1, 1),
                  outline=10, font="DejaVu Sans Mono")
@@ -107,9 +108,9 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"targets": targets, "speeds": [round(L["speed"], 3) for L in levels],
+        "params": {"targets": targets, "level_t": level_t, "speeds": [round(L["speed"], 3) for L in levels],
                    "hit_frames": [round(L["start"] * fps) + L["n"] for L in levels]},
-        "title": rng.choice(TITLES).format(last=f"{targets[-1]:.2f}"),
+        "title": rng.choice(TITLES).format(last=f"{targets[-1]:.2f}", n=len(levels)),
         "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "levels",
                  "challenge", "reflex test"],
         "hashtags": "#shorts #challenge #stopwatch #reactiontest #pausechallenge",
