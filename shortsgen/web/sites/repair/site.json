@@ -37,5 +37,5 @@
   9
  ],
  "filename": "Repair.tsx",
- "code": "<section className=\"font-[Geist]\">\n  <h1>Cracked screen?\n    Fixed in <b>30 min.</b>\n  </h1>\n  <MovingButton>\n    Call 555-0142 <IconPhoneCall />\n  </MovingButton>\n  <LiveStatus steps={3} />\n</section>"
+ "code": "<section className=\"h-[530px]\">\n  <img src={hero} />\n  <h1>Cracked screen?\n    Fixed in <em>30 minutes.</em>\n  </h1>\n  <MovingButton>\n    Call 555-0142 <IconPhoneCall />\n  </MovingButton>\n</section>"
 }
