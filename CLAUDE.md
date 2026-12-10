@@ -31,6 +31,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `stop_slots` | 3-reel slot machine spins; one frame shows 7 7 7 on the payline (turns green, "JACKPOT!"). Added 12-07. Flopped (86 views at 15h): no more slots | `run` (seconds of spinning, default 7), `speed` (reel speed multiplier; keep ≥1 so neighbouring frames are clearly off 777) |
 | `stop_ring` | clock hand spins once per level (3 levels, faster each); pause in the thin green notch (one frame per level). Added 12-08 | `spins` (seconds per turn, e.g. 2.4,1.5,0.95) |
 | `stop_levels` | stopwatch with 3 targets in a row (default 3.33,6.66,9.99), each counted faster; one frame per target; end card "COMMENT YOUR LEVEL". Added 12-09. **D9-5 got 11.9k views / 152 likes in 21h, channel best: give it 2–3 slots** | `targets` (comma list; speed grows with the target), `level_t` (seconds per level, default 2.6; use ~2.0 for 4 levels to stay ≤12s) |
+| `delulu` | **Delulu Diaries**, an original cartoon series (added 12-10): Lulu the pink blob over-reads one small event, 3 escalating delusional thoughts fill the DELULU METER, then a REALITY CHECK; ends asking for the viewer's most delulu moment. Picks the next episode number and a never-aired script from `SCRIPTS` by itself. **Write 3–5 new original scripts into `SCRIPTS` whenever fewer than 5 are unused**; never reuse one | `script`, `ep`, `beat` |
 
 ## Hard rules
 

@@ -154,3 +154,19 @@ def pop_scale(t, dur=0.25):
         return 1.0
     x = t / dur
     return 1 + 0.25 * math.sin(math.pi * x) - (1 - x) ** 2 * 1.0
+
+
+def wrap(ctx, s, size, max_w, font=FONT, bold=True):
+    """Split s into lines no wider than max_w at this font size (greedy, on spaces)."""
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL,
+                         cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    lines, cur = [], ""
+    for word in s.split():
+        trial = f"{cur} {word}".strip()
+        if cur and ctx.text_extents(trial).x_advance > max_w:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    return lines + [cur] if cur else lines

@@ -156,6 +156,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 
 ## Ideas queue (try when a slot frees up)
 
+- **In progress (12-10): `delulu` — Delulu Diaries**, an original cartoon character series that matches the channel name. Why: YouTube won't monetize channels that are only generic/template content ("inauthentic content", clarified July 2026; reviewers look at the whole channel), and every current format is a template. A recurring character with hand-written jokes is the start of an original identity, and a series gives viewers a reason to follow. Give it **1 slot a day for at least 4 episodes** before judging, and judge it on subs gained and comments, not only views. Rule 20 warns that formats that look different from the channel get little distribution at first, so expect a slow start. If it works, try a Hinglish version and paid AI video for better art (the owner offered to pay; they buy, never us).
+
 - **Series for subscribers** (tried 12-06→12-08 as "Green zone · Day N": shrank each day, dropped; try a different series hook later): a numbered daily challenge ("Day 6 of the pause challenge", "Level 7") so a viewer has a reason to follow; stop_bar's levels fit this.
 - Seamless loops (end frame flows straight into the first) under 8s, to push average watched above 100%.
 
