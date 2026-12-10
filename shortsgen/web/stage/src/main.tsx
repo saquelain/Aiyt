@@ -13,6 +13,10 @@ import "@fontsource-variable/unbounded";
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource/league-gothic";
+import "@fontsource/fanwood-text";
+import "@fontsource/fanwood-text/400-italic.css";
+import "@fontsource-variable/league-spartan";
+import "devices.css/dist/devices.min.css";
 import "@fontsource-variable/big-shoulders-display";
 import "@fontsource/instrument-serif/400-italic.css";
 import { createRoot } from "react-dom/client";
@@ -26,7 +30,7 @@ const fonts = ['400 16px "Inter Variable"', '800 16px "Inter Variable"', '400 16
   '400 16px "Instrument Serif"', 'italic 400 16px "Instrument Serif"', '400 16px "Pinyon Script"',
   '400 16px "Monsieur La Doulaise"', '600 16px "Archivo Variable"', '400 16px "Arimo"', '700 16px "Arimo"',
   '600 16px "Unbounded Variable"', '400 16px "Newsreader Variable"', 'italic 400 16px "Newsreader Variable"',
-  '400 16px "League Gothic"', '800 16px "Big Shoulders Display Variable"'];
+  '400 16px "League Gothic"', '400 16px "Fanwood Text"', 'italic 400 16px "Fanwood Text"', '600 16px "League Spartan Variable"', '800 16px "Big Shoulders Display Variable"'];
 const root = createRoot(document.getElementById("root")!);
 Promise.all(fonts.map(f => document.fonts.load(f))).finally(() => {
   // #preview=<site>: just the redesigned page at phone width, full length (design iteration)
