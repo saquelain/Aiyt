@@ -1,0 +1,18 @@
+{
+ "name": "cabins",
+ "what": "cabin rental website",
+ "issues": [
+  ["#header", "Clip-art banner, no photos"],
+  ["#intro", "One 90-word sentence"],
+  ["#rates", "6-column price table"],
+  ["#avail", "Email to check dates?!"]
+ ],
+ "fixes": [
+  ["#headline", "The view sells the stay"],
+  ["#cta", "Check dates instantly"],
+  ["#cabins", "Cabins at a glance"]
+ ],
+ "score": [2, 9],
+ "filename": "Cabins.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={snowyLake} />\n  <h1 className=\"uppercase\">\n    Log off by\n    <em className=\"font-serif\">\n      the lake.\n    </em>\n  </h1>\n  <MovingButton>\n    Check dates\n  </MovingButton>\n</section>"
+}

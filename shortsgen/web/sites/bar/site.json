@@ -1,0 +1,18 @@
+{
+ "name": "bar",
+ "what": "cocktail bar website",
+ "issues": [
+  ["#title", "Yellow on yellow?!"],
+  ["#hours", "Opening hours: a riddle"],
+  ["#menu", "Menu is a 14 MB PDF"],
+  ["#book", "Booking by email, maybe"]
+ ],
+ "fixes": [
+  ["#headline", "Mood in one line"],
+  ["#cta", "Book a table, one tap"],
+  ["#menu", "Signature drinks + prices"]
+ ],
+ "score": [2, 9],
+ "filename": "Bar.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={hero} />\n  <h1 className=\"tracking-tight\">\n    Cocktails worth\n    <em className=\"font-script\">\n      staying up for\n    </em>\n  </h1>\n  <MovingButton>\n    Book a table\n  </MovingButton>\n</section>"
+}

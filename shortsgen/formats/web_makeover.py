@@ -28,6 +28,7 @@ STAGE = os.path.join(WEB, "stage")
 TITLES = [
     "Rating this {what}: {sb}/10… so I rebuilt it 🔥 | Website Makeover #{ep}",
     "This {what} hurts my eyes 😖 so I redesigned it | Website Makeover #{ep}",
+    "Rate this {what} 1-10 👇 then watch the redesign | Website Makeover #{ep}",
 ]
 
 
