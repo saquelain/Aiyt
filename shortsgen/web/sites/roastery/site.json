@@ -1,0 +1,18 @@
+{
+ "name": "roastery",
+ "what": "coffee roastery website",
+ "issues": [
+  ["#nav", "12 links in 8px text"],
+  ["#hero", "Photo: coming soon (since 2014)"],
+  ["#about", "One 80-word sentence"],
+  ["#shop", "Price: call us?!"]
+ ],
+ "fixes": [
+  ["#headline", "Smell it from the hero"],
+  ["#cta", "Shop beans, one tap"],
+  ["#beans", "Beans, notes + prices"]
+ ],
+ "score": [2, 9],
+ "filename": "Roastery.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={pourOver} />\n  <h1 className=\"font-display\">\n    Roasted on\n    <span className=\"text-orange\">\n      Tuesday.\n    </span>\n  </h1>\n  <MovingButton>\n    Shop the beans\n  </MovingButton>\n</section>"
+}

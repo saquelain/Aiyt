@@ -1,0 +1,18 @@
+{
+ "name": "florist",
+ "what": "flower shop website",
+ "issues": [
+  ["#title", "Pink on lime green"],
+  ["#welcome", "No flowers on a flower site"],
+  ["#gallery", "Gallery: under construction"],
+  ["#order", "Order by... fax?!"]
+ ],
+ "fixes": [
+  ["#headline", "Lead with the flowers"],
+  ["#cta", "Same-day order button"],
+  ["#bouquets", "Bouquets with prices"]
+ ],
+ "score": [2, 9],
+ "filename": "Florist.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={bouquet} />\n  <h1 className=\"tracking-tight\">\n    Flowers that\n    <em className=\"font-script\">\n      say it for you\n    </em>\n  </h1>\n  <MovingButton>\n    Order for today\n  </MovingButton>\n</section>"
+}
