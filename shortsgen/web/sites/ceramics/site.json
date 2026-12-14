@@ -1,0 +1,18 @@
+{
+ "name": "ceramics",
+ "what": "pottery studio website",
+ "issues": [
+  ["#banner", "Neon banner, no pottery"],
+  ["#about", "One 60-word sentence"],
+  ["#shop", "Four 'click here' links"],
+  ["#pay", "Pay by cheque?!"]
+ ],
+ "fixes": [
+  ["#headline", "Lead with the pottery"],
+  ["#cta", "Shop in one tap"],
+  ["#pieces", "Pieces with prices"]
+ ],
+ "score": [2, 9],
+ "filename": "Ceramics.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={potteryWheel} />\n  <h1 className=\"uppercase\">\n    Made slowly.\n    <em className=\"font-serif\">\n      kept forever.\n    </em>\n  </h1>\n  <MovingButton>\n    Shop the kiln\n  </MovingButton>\n</section>"
+}

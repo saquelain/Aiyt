@@ -1,0 +1,18 @@
+{
+ "name": "bookshop",
+ "what": "bookshop website",
+ "issues": [
+  ["#top", "Grey 1998 button header"],
+  ["#news", "Shouting about... having a site"],
+  ["#books", "The catalogue is an .xls"],
+  ["#find", "Directions with no map"]
+ ],
+ "fixes": [
+  ["#headline", "The shelves sell the shop"],
+  ["#cta", "Reserve a book online"],
+  ["#picks", "Staff picks with prices"]
+ ],
+ "score": [2, 9],
+ "filename": "Bookshop.tsx",
+ "code": "<section className=\"h-[530px]\">\n  <img src={shelves} />\n  <h1 className=\"tracking-tight\">\n    Get lost in\n    <em className=\"font-script\">\n      a good book\n    </em>\n  </h1>\n  <MovingButton>\n    Reserve a book\n  </MovingButton>\n</section>"
+}
