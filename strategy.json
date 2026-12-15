@@ -21,18 +21,13 @@
     },
     {
       "format": "color_war",
-      "count": 2,
-      "what": "Satisfying: Colour Battle, 4 colours fight for the board (owner's favourite)"
+      "count": 3,
+      "what": "Satisfying: Colour Battle, 4 colours fight for the board (owner's favourite; 3 a day since 12-15: vary seed, speed, balls per colour and length so each one is clearly different)"
     },
     {
       "format": "ring_escape",
       "count": 1,
       "what": "Satisfying: Ring Escape, alternate 1 ball and the 4-ball colour race"
-    },
-    {
-      "format": "bounce_fill",
-      "count": 1,
-      "what": "Satisfying: ball grows every bounce until the circle is full"
     },
     {
       "format": "new",
