@@ -144,3 +144,45 @@ def song(duration, seed=0, bpm=100, vol=1.0):
             _add(out, b * bar + i * beat_s / 2, tone(f, 0.35, 0.11 * vol, decay=9, harmonics=(1, 0.25, 0.08)))
     _add(out, 0, beat(duration, bpm=bpm, seed=seed, root=key / 4, vol=0.55 * vol))
     return out[: int(SR * duration)]
+
+
+# --- richer timbres for the satisfying formats -------------------------------------------
+
+def mallet(freq, dur=0.6, vol=0.4):
+    """Marimba-like note: fundamental plus the bar's 4th and 10th partials, which die fast."""
+    t = _t(dur)
+    w = (np.sin(2 * np.pi * freq * t) * np.exp(-t * 6)
+         + 0.35 * np.sin(2 * np.pi * freq * 3.93 * t) * np.exp(-t * 22)
+         + 0.12 * np.sin(2 * np.pi * freq * 9.54 * t) * np.exp(-t * 45))
+    return vol * w * np.minimum(1, t * 900)
+
+
+def bell(freq, dur=2.2, vol=0.4):
+    """Glassy bell: inharmonic partials with long, staggered decays."""
+    t = _t(dur)
+    parts = ((1, 1.0, 1.6), (2.0, 0.45, 2.4), (2.76, 0.4, 3.2), (5.4, 0.2, 5.5), (8.9, 0.1, 9))
+    w = sum(a * np.sin(2 * np.pi * freq * m * t) * np.exp(-t * d) for m, a, d in parts)
+    return vol * w * np.minimum(1, t * 1500) / 1.6
+
+
+def shatter(vol=0.25, seed=0):
+    """Short glassy crackle: bright, high-passed noise grains."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(SR * 0.5))
+    for _ in range(14):
+        g = rng.normal(0, 1, int(SR * rng.uniform(0.01, 0.04)))
+        g = np.diff(g, prepend=0) * np.exp(-np.arange(len(g)) / (SR * 0.008))    # high-pass + fast decay
+        _add(out, rng.uniform(0, 0.18), g * rng.uniform(0.3, 1))
+    return vol * out / (np.max(np.abs(out)) or 1)
+
+
+def reverb(buf, seconds=1.6, wet=0.22, seed=7):
+    """Room reverb: convolve with exponentially decaying, slightly low-passed noise (FFT)."""
+    n = int(SR * seconds)
+    ir = np.random.default_rng(seed).normal(0, 1, n) * np.exp(-np.arange(n) / (SR * seconds / 6.5))
+    ir = np.convolve(ir, np.ones(6) / 6, mode="same")
+    ir /= np.sqrt(np.sum(ir ** 2))
+    m = len(buf) + n
+    size = 1 << (m - 1).bit_length()
+    wetbuf = np.fft.irfft(np.fft.rfft(buf, size) * np.fft.rfft(ir, size), size)[: len(buf)]
+    return buf + wet * wetbuf * (np.max(np.abs(buf)) / (np.max(np.abs(wetbuf)) or 1))
