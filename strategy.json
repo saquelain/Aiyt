@@ -1,9 +1,55 @@
 {
-  "slots_per_day": 6,
+  "slots_per_day": 10,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
+    "delulu",
     "stop_slots",
-    "delulu"
+    "web_makeover"
+  ],
+  "daily_mix_note": "The owner's daily plan: the batch uploads exactly these counts (total = slots_per_day). Edit the counts here to change the mix; publish_times_utc are the default slots, one per upload.",
+  "daily_mix": [
+    {
+      "format": "stop_timer",
+      "count": 3,
+      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best)"
+    },
+    {
+      "format": "stop_levels",
+      "count": 2,
+      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets)"
+    },
+    {
+      "format": "color_war",
+      "count": 2,
+      "what": "Satisfying: Colour Battle, 4 colours fight for the board (owner's favourite)"
+    },
+    {
+      "format": "ring_escape",
+      "count": 1,
+      "what": "Satisfying: Ring Escape, alternate 1 ball and the 4-ball colour race"
+    },
+    {
+      "format": "bounce_fill",
+      "count": 1,
+      "what": "Satisfying: ball grows every bounce until the circle is full"
+    },
+    {
+      "format": "new",
+      "count": 1,
+      "what": "Something new each day: a new format or a big variation (hook, title, length, language)"
+    }
+  ],
+  "publish_times_utc": [
+    "09:30",
+    "12:00",
+    "14:30",
+    "17:00",
+    "19:00",
+    "21:00",
+    "23:00",
+    "01:00",
+    "03:30",
+    "06:00"
   ]
 }

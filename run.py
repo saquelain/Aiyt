@@ -87,7 +87,14 @@ def cmd_upload(a):
     extra = f"{row['description_extra']}\n\n" if row.get("description_extra") else ""
     follow = "A new challenge every day. Follow so you don't miss tomorrow's.\n\n"
     desc = a.description or f"{title}\n\n{extra}{follow}{row.get('hashtags', '#shorts')}"
-    vid = yt.upload(row["file"], title, desc, ["shorts"] + row.get("tags", []), publish_at=a.publish_at)
+    try:
+        vid = yt.upload(row["file"], title, desc, ["shorts"] + row.get("tags", []), publish_at=a.publish_at)
+    except Exception as e:  # daily API quota or YouTube's per-channel upload limit: keep the row for tomorrow
+        reason = getattr(e, "reason", "") or str(e)[:300]
+        if any(k in str(e) for k in ("quotaExceeded", "uploadLimitExceeded", "rateLimitExceeded")):
+            sys.exit(f"{a.exp}: YouTube refused the upload ({reason}). Not uploaded; it stays in "
+                     "manifest.jsonl without a video_id, so re-make and upload it tomorrow.")
+        raise
     row.update(video_id=vid, title=title, publish_at=a.publish_at or iso(now()), uploaded_at=iso(now()))
     save_manifest(rows)
     print(vid, f"https://youtube.com/shorts/{vid}")
@@ -175,7 +182,13 @@ def cmd_plan(a):
     for f in active:
         m = sum(rewards[f]) / len(rewards[f]) if rewards[f] else None
         print(f"  {f:12} judged={len(rewards[f]):2} mean_reward={('%.2f' % m) if m is not None else '-'}")
-    print("next:", " ".join(pick))
+    print("bandit suggests:", " ".join(pick))
+    mix = st.get("daily_mix")
+    if mix:
+        print(f"owner's daily mix ({sum(m['count'] for m in mix)} uploads; this is what the batch makes):")
+        for m in mix:
+            print(f"  {m['count']} x {m['format']:12} {m.get('what', '')}")
+        print("publish times (UTC):", ", ".join(st.get("publish_times_utc", [])))
 
 
 def cmd_retention(a):
