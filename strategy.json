@@ -1,5 +1,5 @@
 {
-  "slots_per_day": 10,
+  "slots_per_day": 11,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
@@ -30,6 +30,11 @@
       "what": "Satisfying: Ring Escape, alternate 1 ball and the 4-ball colour race"
     },
     {
+      "format": "bounce_fill",
+      "count": 1,
+      "what": "Satisfying: ball grows every bounce until the circle is full ('It grows every time it bounces' title)"
+    },
+    {
       "format": "new",
       "count": 1,
       "what": "Something new each day: a new format or a big variation (hook, title, length, language)"
@@ -37,13 +42,14 @@
   ],
   "publish_times_utc": [
     "09:30",
-    "12:00",
-    "14:30",
-    "17:00",
-    "19:00",
-    "21:00",
-    "23:00",
-    "01:00",
+    "11:30",
+    "13:30",
+    "15:30",
+    "17:30",
+    "19:30",
+    "21:30",
+    "23:30",
+    "01:30",
     "03:30",
     "06:00"
   ]
