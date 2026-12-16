@@ -22,7 +22,7 @@
     {
       "format": "rps_battle",
       "count": 2,
-      "what": "Satisfying: Rock Paper Scissors battle, random wandering, a touch converts the loser (owner-approved 12-16; new seed each, background rotates with the seed; 'pick one' hook)"
+      "what": "Satisfying: Rock Paper Scissors battle, straight-line motion with exact elastic bounces (walls and pieces), a touch converts the loser (owner-approved 12-16; no chasing, no wandering; new seed each, background rotates with the seed; 'pick one' hook)"
     },
     {
       "format": "color_war",

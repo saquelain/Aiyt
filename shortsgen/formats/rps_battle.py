@@ -1,6 +1,6 @@
 """Rock Paper Scissors battle (a Colour Battle spin-off, owner-approved 12-16): three armies, rock, paper and scissors, start in
-their own corners and wander around at random (no chasing); when two different pieces touch,
-the loser turns into the winner's kind. Ends when only one
+their own corners and move in straight lines with exact elastic bounces (walls and each other);
+when two different pieces touch, the loser turns into the winner's kind. Ends when only one
 kind is left (seeds are searched so that happens in about 20-40 s). Hook: "pick one"."""
 import math
 import random
@@ -15,10 +15,10 @@ from . import _battle as B
 FPS, SUB = 60, 2
 X0, X1, Y0, Y1 = 110, 970, 470, 1390
 SIZE = 50
-HIT = 40
+HIT = 44
 ICON = ["🪨", "📄", "✂️"]
 COLS = [("ROCK", (0.48, 0.45, 0.52)), ("PAPER", (0.33, 0.6, 0.96)), ("SCISSORS", (0.92, 0.3, 0.42))]
-WANDER = 2.2                            # heading noise (rad / sqrt(s))
+SPEED = 220                             # px/s, the same for every piece at the start
 BEATS = np.array([2, 0, 1])            # rock beats scissors, paper beats rock, scissors beat paper
 
 LIGHT = ["candy", "paper", "sky", "peach"]       # background rotates with the seed
@@ -35,53 +35,59 @@ TITLES = [
 ]
 
 
-def _simulate(seed, per, limit):
-    """Random movement only: every piece wanders (smoothly turning heading, bounces off walls)
-    with no chasing or fleeing; whoever bumps into what it beats converts it."""
+def _simulate(seed, per, limit, speed=SPEED):
+    """Straight-line motion with exact elastic physics (owner's ask, 12-16): every piece moves
+    in a straight line at the same speed, reflects off the walls at the mirror angle and bounces
+    off other pieces like equal-mass billiard balls. When two different kinds touch, the loser
+    also turns into the winner's kind. No steering, no randomness after the start."""
     rng = np.random.default_rng(seed)
-    corners = [(X0 + 180, Y0 + 180), (X1 - 180, Y0 + 180), ((X0 + X1) / 2, Y1 - 180)]
+    corners = [(X0 + 170, Y0 + 170), (X1 - 170, Y0 + 170), ((X0 + X1) / 2, Y1 - 170)]
     order = rng.permutation(3)
+    side = int(math.ceil(math.sqrt(per)))
+    gap = HIT + 14
     pos, typ = [], []
     for k in range(3):
         cx, cy = corners[order[k]]
-        pos.append(np.column_stack([rng.normal(cx, 75, per), rng.normal(cy, 75, per)]))
-        typ += [k] * per
-    pos = np.vstack(pos)
-    pos[:, 0] = pos[:, 0].clip(X0 + SIZE / 2, X1 - SIZE / 2)
-    pos[:, 1] = pos[:, 1].clip(Y0 + SIZE / 2, Y1 - SIZE / 2)
+        cells = [(i, j) for i in range(side) for j in range(side)]
+        rng.shuffle(cells)
+        for i, j in cells[:per]:
+            pos.append((cx + (i - (side - 1) / 2) * gap + rng.uniform(-5, 5),
+                        cy + (j - (side - 1) / 2) * gap + rng.uniform(-5, 5)))
+            typ.append(k)
+    pos = np.array(pos, float)
     typ = np.array(typ)
     n = len(typ)
-    head = rng.uniform(0, 2 * np.pi, n)
-    gait = rng.uniform(0.85, 1.15, n)                   # each piece has its own pace
+    ang = rng.uniform(0, 2 * np.pi, n)
+    vel = np.column_stack([np.cos(ang), np.sin(ang)]) * speed
+    R = HIT / 2
     frames, conv = [], []
     dt = 1 / (FPS * SUB)
     t = 0.0
     end = None
     while t < limit:
-        speed = 150 + 130 * min(1.0, t / 30)            # everyone drifts a little faster over time
         for _ in range(SUB):
-            head += rng.normal(0, WANDER * math.sqrt(dt), n)
-            vel = np.column_stack([np.cos(head), np.sin(head)]) * (speed * gait)[:, None]
-            # soft personal space so pieces don't pile into one sprite
-            D = pos[None, :, :] - pos[:, None, :]
-            dist = np.hypot(D[..., 0], D[..., 1]) + np.eye(n) * 1e9
-            close = dist < SIZE * 0.8
-            push = np.where(close[..., None], -D / dist[..., None].clip(1), 0).sum(1)
-            pos += (vel + push * 120) * dt
-            for ax, lo, hi in ((0, X0 + SIZE / 2, X1 - SIZE / 2), (1, Y0 + SIZE / 2, Y1 - SIZE / 2)):
+            pos += vel * dt
+            for ax, lo, hi in ((0, X0 + R, X1 - R), (1, Y0 + R, Y1 - R)):
                 m = pos[:, ax] < lo
-                pos[m, ax] = lo
-                m2 = pos[:, ax] > hi
-                pos[m2, ax] = hi
-                hit = m | m2
-                if ax == 0:
-                    head[hit] = np.pi - head[hit]
-                else:
-                    head[hit] = -head[hit]
-            same = typ[:, None] == typ[None, :]
-            ii, jj = np.nonzero((dist < HIT) & ~same)
+                pos[m, ax] = 2 * lo - pos[m, ax]
+                vel[m, ax] = np.abs(vel[m, ax])
+                m = pos[:, ax] > hi
+                pos[m, ax] = 2 * hi - pos[m, ax]
+                vel[m, ax] = -np.abs(vel[m, ax])
+            D = pos[None, :, :] - pos[:, None, :]
+            dist = np.hypot(D[..., 0], D[..., 1])
+            ii, jj = np.nonzero(np.triu(dist < HIT, 1))
             for i, j in zip(ii, jj):
-                if i < j and typ[i] != typ[j]:
+                d = max(dist[i, j], 1e-6)
+                nx, ny = D[i, j] / d                     # i -> j
+                rel = (vel[i, 0] - vel[j, 0]) * nx + (vel[i, 1] - vel[j, 1]) * ny
+                if rel > 0:                              # approaching: swap normal components
+                    vel[i, 0] -= rel * nx; vel[i, 1] -= rel * ny
+                    vel[j, 0] += rel * nx; vel[j, 1] += rel * ny
+                push = (HIT - d) / 2
+                pos[i] -= (nx * push, ny * push)
+                pos[j] += (nx * push, ny * push)
+                if typ[i] != typ[j]:
                     w, l = (i, j) if BEATS[typ[i]] == typ[j] else (j, i)
                     typ[l] = typ[w]
                     conv.append((t, int(typ[w]), int(l)))
@@ -99,7 +105,7 @@ def make(out, seed=1, **opts):
     theme = LIGHT_THEMES.get(tname) or B.THEMES[tname]
     per = int(opts.get("per", 16))
     best = None
-    for j in range(14):
+    for j in range(24):
         frames, conv, end = _simulate(seed * 100 + j, per, 44)
         if end is None:
             continue
