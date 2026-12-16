@@ -33,7 +33,16 @@ def make(out, seed=1, **opts):
     fps = 30
     speed = float(opts.get("speed", 1.35))      # timer seconds per real second
     run = float(opts.get("run", 8.0))           # real seconds of counting
-    if "target" in opts:
+    down = str(opts.get("down", "0")) not in ("0", "", "false")
+    start = float(opts.get("start", 5.0))       # countdown start value (down=1)
+    if down:
+        # countdown (added 12-16): runs from `start` to 0.00; the target (default 0.01)
+        # is the last value before zero, shown for exactly one frame
+        target = round(float(opts.get("target", 0.01)), 2)
+        n = round((start - target) * fps / speed)
+        speed = (start - target) * fps / n
+        run = start / speed + 0.2
+    elif "target" in opts:
         # a chosen target (e.g. 17.17): nudge the speed so one frame shows it exactly,
         # and stop the clock with the target about 80% of the way through
         target = round(float(opts["target"]), 2)
@@ -46,7 +55,7 @@ def make(out, seed=1, **opts):
         frame_vals = [round(fi / fps * speed, 2) for fi in range(int(run * fps))]
         candidates = [v for v in frame_vals if 0.55 * end_value < v < 0.95 * end_value]
         target = rng.choice(candidates)
-    end_value = run * speed
+    end_value = 0.0 if down else run * speed
     hue = rng.random()
     dur = run + 1.6         # end card: comment ask + follow line, long enough to read
 
@@ -63,7 +72,10 @@ def make(out, seed=1, **opts):
     acc = hsv(hue, 0.85, 1.0)
     for fi in range(int(dur * fps)):
         t = fi / fps
-        val = min(end_value, round(t * speed, 2)) if t < run else end_value
+        if down:
+            val = max(0.0, round(start - t * speed, 2)) if t < run else 0.0
+        else:
+            val = min(end_value, round(t * speed, 2)) if t < run else end_value
         bg(ctx, (0.03, 0.03, 0.06))
         end = t >= run
         text(ctx, S["ask"] if end else S["head"], W / 2, 330, 76, col=(1, 0.85, 0.2) if end else (1, 1, 1),
@@ -97,8 +109,9 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"target": target, "speed": speed, "run": run, "lang": lang},
-        "title": rng.choice(TITLES_HI if lang == "hi" else TITLES).format(target=f"{target:.2f}"),
+        "params": {"target": target, "speed": speed, "run": run, "lang": lang,
+                   **({"down": 1, "start": start} if down else {})},
+        "title": (f"Only 1 in 1000 can stop it at {target:.2f} before zero ⏱️" if down else None) or rng.choice(TITLES_HI if lang == "hi" else TITLES).format(target=f"{target:.2f}"),
         "lang": lang,
         "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "try not to",
                  "challenge", "reflex test"],

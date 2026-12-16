@@ -25,7 +25,7 @@ Each module has `make(out_path, seed, **opts) -> meta`. Add new formats there an
 | `emoji_math` | emoji equations, last line mixes + and × | `think` |
 | `odd_emoji` | find the odd emoji, 3 levels | `think` |
 | `afterimage` | stare at the dot, inverted picture turns into colour | `scene` (india, france, japan, brazil, landscape, rainbow), `stare` |
-| `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run`, `lang` (en, hi = Hinglish) |
+| `stop_timer` | pause at exactly X.XX stopwatch. **The winning format: give it ~4 of 6 slots** | `target` (e.g. 13.13; speed is nudged so one frame shows it exactly), `speed`, `run`, `lang` (en, hi = Hinglish), `down=1` (countdown from `start`, default 5.00, to 0.00; target defaults to 0.01, shown one frame before zero; added 12-16) |
 | `color_word` | Stroop test: say the colour not the word | `words`, `first`, `last` |
 | `stop_bar` | needle sweeps a red bar 3×, faster each level; pause in the thin green zone (one frame per level). Added 12-05 | `sweeps` (e.g. 2.4,1.5,0.9; 4 values = 4 levels), `day` (numbered series badge "GREEN ZONE · DAY N" + series title; continue it daily) |
 | `stop_slots` | 3-reel slot machine spins; one frame shows 7 7 7 on the payline (turns green, "JACKPOT!"). Added 12-07. Flopped (86 views at 15h): no more slots | `run` (seconds of spinning, default 7), `speed` (reel speed multiplier; keep ≥1 so neighbouring frames are clearly off 777) |

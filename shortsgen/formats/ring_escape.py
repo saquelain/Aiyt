@@ -430,6 +430,24 @@ def make(out, seed=1, **opts):
                 text(ctx, name, -165, 0, 52, font=FONT, col=col, align="left")
                 text(ctx, f"{score[k]} ring{'s' if score[k] != 1 else ''}", 120, 0, 52, font=FONT, col=(1, 1, 1), align="left")
                 ctx.restore()
+        if done and n_balls == 1:
+            # result badge in the emptied arena (12-16: the end card used to leave it blank)
+            kk = pop_scale(t - run - 0.1, 0.35)
+            if kk > 0:
+                gold = (1, 0.86, 0.3)
+                ctx.save()
+                ctx.translate(CX, CY)
+                ctx.scale(kk, kk)
+                for lw, al in ((THICK * 5, 0.10), (THICK * 2.4, 0.25), (THICK * 1.2, 1.0)):
+                    ctx.new_path()
+                    ctx.arc(0, 0, 250, 0, 2 * math.pi)
+                    ctx.set_line_width(lw)
+                    ctx.set_source_rgba(*gold, al)
+                    ctx.stroke()
+                text(ctx, "ESCAPE TIME", 0, -95, 44, font=FONT, col=(0.75, 0.75, 0.85))
+                text(ctx, f"{run:.1f}s", 0, 55, 160, font=FONT, col=gold)
+                text(ctx, f"{n_rings} rings", 0, 135, 44, font=FONT, bold=False, col=(0.75, 0.75, 0.85))
+                ctx.restore()
         if done:
             k = pop_scale(t - run - 0.25, 0.3)
             if k > 0:
