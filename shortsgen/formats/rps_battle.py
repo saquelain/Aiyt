@@ -1,6 +1,6 @@
-"""Colour Battle, mode "rps" (candy theme): three armies, rock, paper and scissors, start in
-their own corners. Each piece chases the kind it beats and runs from the kind that beats it;
-when two different pieces touch, the loser turns into the winner's kind. Ends when only one
+"""Rock Paper Scissors battle (a Colour Battle spin-off, owner-approved 12-16): three armies, rock, paper and scissors, start in
+their own corners and wander around at random (no chasing); when two different pieces touch,
+the loser turns into the winner's kind. Ends when only one
 kind is left (seeds are searched so that happens in about 20-40 s). Hook: "pick one"."""
 import math
 import random
@@ -18,7 +18,16 @@ SIZE = 50
 HIT = 40
 ICON = ["🪨", "📄", "✂️"]
 COLS = [("ROCK", (0.48, 0.45, 0.52)), ("PAPER", (0.33, 0.6, 0.96)), ("SCISSORS", (0.92, 0.3, 0.42))]
+WANDER = 2.2                            # heading noise (rad / sqrt(s))
 BEATS = np.array([2, 0, 1])            # rock beats scissors, paper beats rock, scissors beat paper
+
+LIGHT = ["candy", "paper", "sky", "peach"]       # background rotates with the seed
+LIGHT_THEMES = {
+    "sky": {"bg": ((0.93, 0.97, 1.0), (0.84, 0.91, 0.99)), "ink": (0.1, 0.16, 0.3), "sub": (0.36, 0.44, 0.58),
+            "panel": (0.8, 0.87, 0.96), "dim": (0.93, 0.97, 1.0)},
+    "peach": {"bg": ((1.0, 0.95, 0.9), (0.99, 0.86, 0.78)), "ink": (0.3, 0.14, 0.1), "sub": (0.58, 0.4, 0.34),
+              "panel": (0.95, 0.82, 0.74), "dim": (1.0, 0.95, 0.9)},
+}
 
 TITLES = [
     "Rock, paper or scissors? Pick one before it starts 👇",
@@ -27,59 +36,49 @@ TITLES = [
 
 
 def _simulate(seed, per, limit):
+    """Random movement only: every piece wanders (smoothly turning heading, bounces off walls)
+    with no chasing or fleeing; whoever bumps into what it beats converts it."""
     rng = np.random.default_rng(seed)
-    corners = [(X0 + 170, Y0 + 170), (X1 - 170, Y0 + 170), ((X0 + X1) / 2, Y1 - 170)]
+    corners = [(X0 + 180, Y0 + 180), (X1 - 180, Y0 + 180), ((X0 + X1) / 2, Y1 - 180)]
     order = rng.permutation(3)
     pos, typ = [], []
     for k in range(3):
         cx, cy = corners[order[k]]
-        pos.append(np.column_stack([rng.normal(cx, 60, per), rng.normal(cy, 60, per)]))
+        pos.append(np.column_stack([rng.normal(cx, 75, per), rng.normal(cy, 75, per)]))
         typ += [k] * per
     pos = np.vstack(pos)
+    pos[:, 0] = pos[:, 0].clip(X0 + SIZE / 2, X1 - SIZE / 2)
+    pos[:, 1] = pos[:, 1].clip(Y0 + SIZE / 2, Y1 - SIZE / 2)
     typ = np.array(typ)
     n = len(typ)
-    vel = rng.normal(0, 40, (n, 2))
+    head = rng.uniform(0, 2 * np.pi, n)
+    gait = rng.uniform(0.85, 1.15, n)                   # each piece has its own pace
     frames, conv = [], []
     dt = 1 / (FPS * SUB)
     t = 0.0
     end = None
     while t < limit:
-        vmax = 210 + 90 * min(1.0, t / 25)          # gets a little faster as it goes
+        speed = 150 + 130 * min(1.0, t / 30)            # everyone drifts a little faster over time
         for _ in range(SUB):
-            D = pos[None, :, :] - pos[:, None, :]               # i -> j
+            head += rng.normal(0, WANDER * math.sqrt(dt), n)
+            vel = np.column_stack([np.cos(head), np.sin(head)]) * (speed * gait)[:, None]
+            # soft personal space so pieces don't pile into one sprite
+            D = pos[None, :, :] - pos[:, None, :]
             dist = np.hypot(D[..., 0], D[..., 1]) + np.eye(n) * 1e9
-            prey = BEATS[typ][:, None] == typ[None, :]
-            pred = BEATS[typ][None, :] == typ[:, None]
-            same = typ[:, None] == typ[None, :]
-            dp = np.where(prey, dist, np.inf)
-            dq = np.where(pred, dist, np.inf)
-            acc = rng.normal(0, 90, (n, 2))
-            ip = np.argmin(dp, axis=1)
-            iq = np.argmin(dq, axis=1)
-            has_p = np.isfinite(dp[np.arange(n), ip])
-            has_q = np.isfinite(dq[np.arange(n), iq])
-            vp = D[np.arange(n), ip] / dp[np.arange(n), ip][:, None].clip(1)
-            vq = D[np.arange(n), iq] / dq[np.arange(n), iq][:, None].clip(1)
-            wq = np.clip(1 - dq[np.arange(n), iq] / 220, 0, 1)[:, None]
-            acc += np.where(has_p[:, None], vp * 480, 0)
-            acc -= np.where(has_q[:, None], vq * 420 * wq, 0)
-            # personal space within a team
-            close = same & (dist < SIZE * 0.95)
+            close = dist < SIZE * 0.8
             push = np.where(close[..., None], -D / dist[..., None].clip(1), 0).sum(1)
-            acc += push * 900
-            vel = vel * 0.985 + acc * dt
-            sp = np.hypot(vel[:, 0], vel[:, 1]).clip(1e-6)
-            vel *= (np.minimum(sp, vmax) / sp)[:, None]
-            pos += vel * dt
-            # walls
+            pos += (vel + push * 120) * dt
             for ax, lo, hi in ((0, X0 + SIZE / 2, X1 - SIZE / 2), (1, Y0 + SIZE / 2, Y1 - SIZE / 2)):
                 m = pos[:, ax] < lo
                 pos[m, ax] = lo
-                vel[m, ax] = np.abs(vel[m, ax])
-                m = pos[:, ax] > hi
-                pos[m, ax] = hi
-                vel[m, ax] = -np.abs(vel[m, ax])
-            # captures
+                m2 = pos[:, ax] > hi
+                pos[m2, ax] = hi
+                hit = m | m2
+                if ax == 0:
+                    head[hit] = np.pi - head[hit]
+                else:
+                    head[hit] = -head[hit]
+            same = typ[:, None] == typ[None, :]
             ii, jj = np.nonzero((dist < HIT) & ~same)
             for i, j in zip(ii, jj):
                 if i < j and typ[i] != typ[j]:
@@ -88,7 +87,7 @@ def _simulate(seed, per, limit):
                     conv.append((t, int(typ[w]), int(l)))
             t += dt
         frames.append((pos.copy(), typ.copy()))
-        if end is None and len(set(typ.tolist())) == 1:
+        if len(set(typ.tolist())) == 1:
             end = t
             break
     return frames, conv, end
@@ -96,18 +95,25 @@ def _simulate(seed, per, limit):
 
 def make(out, seed=1, **opts):
     rng = random.Random(seed * 3571 + 9)
-    theme = B.THEMES[opts.get("theme", "candy")]
+    tname = opts.get("theme") or LIGHT[seed % len(LIGHT)]
+    theme = LIGHT_THEMES.get(tname) or B.THEMES[tname]
     per = int(opts.get("per", 16))
     best = None
     for j in range(14):
         frames, conv, end = _simulate(seed * 100 + j, per, 44)
         if end is None:
             continue
-        score = abs(end - 30)
+        # about 30 s, and more lead changes is better (comebacks keep people watching)
+        lead, changes = None, 0
+        for fp, ft in frames[::30]:
+            c = np.bincount(ft, minlength=3)
+            ld = int(np.argmax(c))
+            if lead is not None and ld != lead:
+                changes += 1
+            lead = ld
+        score = abs(end - 30) - 1.5 * min(changes, 4)
         if best is None or score < best[0]:
             best = (score, seed * 100 + j)
-        if score < 4:
-            break
     sub = best[1] if best else seed * 100
     frames, conv, end = _simulate(sub, per, 44)
     secs = end if end is not None else len(frames) / FPS
@@ -231,7 +237,7 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 2),
-        "params": {"mode": "rps", "per": per, "sub": sub, "winner": COLS[win][0], "secs": round(secs, 2),
+        "params": {"theme": tname, "per": per, "sub": sub, "winner": COLS[win][0], "secs": round(secs, 2),
                    "captures": len(conv)},
         "title": rng.choice(TITLES),
         "tags": ["satisfying", "rock paper scissors", "simulation", "battle simulation", "pick one", "asmr"],
