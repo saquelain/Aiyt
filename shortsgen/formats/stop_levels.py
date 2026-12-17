@@ -14,6 +14,20 @@ TITLES = [
     "{n} levels: pause at exactly {last} ⏱️ (level {n} is impossible)",
 ]
 
+TITLES_HI = [
+    "Sirf 1000 mein 1 level {n} paar kar paata hai ⏱️",
+]
+
+# on-screen text per language (hi = Hinglish, Latin script so Cairo can draw it; added 12-17)
+STR = {
+    "en": {"ask": "COMMENT YOUR LEVEL", "follow": "new challenge every day · follow", "level": "LEVEL",
+           "head": "PAUSE AT EXACTLY", "miss": "Missed one? Try again", "next": "NEXT LEVEL, FASTER",
+           "last": "LAST ONE...", "speed": ["slow", "fast", "insane", "impossible"]},
+    "hi": {"ask": "APNA LEVEL COMMENT KARO", "follow": "roz naya challenge · follow karo", "level": "LEVEL",
+           "head": "EXACTLY YAHAN ROKO", "miss": "Miss hua? Phir try karo", "next": "AGLA LEVEL, AUR FAST",
+           "last": "AAKHRI WALA...", "speed": ["slow", "fast", "pagal", "impossible"]},
+}
+
 LEVEL_T = 2.6      # real seconds of counting per level (target sits at 80%)
 GAP = 0.5          # pause between levels (15 frames, keeps level starts on whole frames)
 
@@ -21,6 +35,8 @@ GAP = 0.5          # pause between levels (15 frames, keeps level starts on whol
 def make(out, seed=1, **opts):
     rng = random.Random(seed)
     fps = 30
+    lang = opts.get("lang", "en")
+    S = STR[lang]
     targets = [round(float(x), 2) for x in opts.get("targets", "3.33,6.66,9.99").split(",")]
     level_t = float(opts.get("level_t", LEVEL_T))   # shorter levels keep 4-level videos <=12.5s
     levels, t0 = [], 0.3
@@ -66,15 +82,15 @@ def make(out, seed=1, **opts):
         hit = abs(val - L["target"]) < 1e-6
 
         if end:
-            text(ctx, "COMMENT YOUR LEVEL", W / 2, 330, 76, col=(1, 0.85, 0.2), outline=8)
-            text(ctx, "new challenge every day · follow", W / 2, 430, 46, col=(0.85, 0.85, 0.9), outline=4)
+            text(ctx, S["ask"], W / 2, 330, 76, max_w=W - 160, col=(1, 0.85, 0.2), outline=8)
+            text(ctx, S["follow"], W / 2, 430, 46, max_w=W - 160, col=(0.85, 0.85, 0.9), outline=4)
         else:
             # level badge
             rrect(ctx, W / 2 - 230, 215, 460, 100, 50)
             ctx.set_source_rgba(*acc, 0.95)
             ctx.fill()
-            text(ctx, f"LEVEL {L['lv']} / {len(levels)}", W / 2, 285, 60, col=(0.05, 0.05, 0.1), max_w=420)
-            text(ctx, "PAUSE AT EXACTLY", W / 2, 410, 64, outline=7)
+            text(ctx, f"{S['level']} {L['lv']} / {len(levels)}", W / 2, 285, 60, col=(0.05, 0.05, 0.1), max_w=420)
+            text(ctx, S["head"], W / 2, 410, 64, max_w=W - 160, outline=7)
             text(ctx, f"{L['target']:.2f}", W / 2, 580, 180, col=acc, outline=12)
 
         cx, cy, R = W / 2, 1030, 320
@@ -97,20 +113,21 @@ def make(out, seed=1, **opts):
             rrect(ctx, 90, 1375, W - 180, 120, 36)
             ctx.set_source_rgba(1, 0.25, 0.3, 0.9)
             ctx.fill()
-            text(ctx, "Missed one? Try again", W / 2, 1458, 62, outline=6, max_w=W - 240)
+            text(ctx, S["miss"], W / 2, 1458, 62, outline=6, max_w=W - 240)
         elif lt >= L["run"]:
-            text(ctx, "NEXT LEVEL, FASTER" if L["lv"] < len(levels) else "LAST ONE...",
+            text(ctx, S["next"] if L["lv"] < len(levels) else S["last"],
                  W / 2, 1440, 56, col=(1, 0.85, 0.2), outline=5)
         else:
-            speed_lbl = ["slow", "fast", "insane", "impossible"][min(L["lv"] - 1, 3)]
+            speed_lbl = S["speed"][min(L["lv"] - 1, 3)]
             text(ctx, f"speed: {speed_lbl}", W / 2, 1440, 48, col=(0.75, 0.75, 0.8), outline=4)
         v.emit()
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"targets": targets, "level_t": level_t, "speeds": [round(L["speed"], 3) for L in levels],
+        "lang": lang,
+        "params": {"targets": targets, "level_t": level_t, "lang": lang, "speeds": [round(L["speed"], 3) for L in levels],
                    "hit_frames": [round(L["start"] * fps) + L["n"] for L in levels]},
-        "title": rng.choice(TITLES).format(last=f"{targets[-1]:.2f}", n=len(levels)),
+        "title": rng.choice(TITLES_HI if lang == "hi" else TITLES).format(last=f"{targets[-1]:.2f}", n=len(levels)),
         "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "levels",
                  "challenge", "reflex test"],
         "hashtags": "#shorts #challenge #stopwatch #reactiontest #pausechallenge",

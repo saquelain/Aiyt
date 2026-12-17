@@ -110,14 +110,19 @@ def make(out, seed=1, **opts):
         if end is None:
             continue
         # about 30 s, and more lead changes is better (comebacks keep people watching)
-        lead, changes = None, 0
-        for fp, ft in frames[::30]:
+        # and a short one-sided mop-up at the end (12-17: D17-2 was 42/4/2 at half time,
+        # leaving ~15 s of one kind cleaning up)
+        lead, changes, decided = None, 0, None
+        for k, (fp, ft) in enumerate(frames[::30]):
             c = np.bincount(ft, minlength=3)
             ld = int(np.argmax(c))
+            if decided is None and c[ld] >= 0.85 * len(ft):
+                decided = k * 30 / FPS
             if lead is not None and ld != lead:
                 changes += 1
             lead = ld
-        score = abs(end - 30) - 1.5 * min(changes, 4)
+        tail = end - (decided if decided is not None else end)
+        score = abs(end - 30) - 1.5 * min(changes, 4) + 0.6 * max(0.0, tail - 5)
         if best is None or score < best[0]:
             best = (score, seed * 100 + j)
     sub = best[1] if best else seed * 100
@@ -236,8 +241,8 @@ def make(out, seed=1, **opts):
             ctx.fill()
             kk = pop_scale(ts - 0.15, 0.35)
             if kk > 0:
-                emoji(ctx, ICON[win], W / 2, 860, 260 * kk)
-                text(ctx, f"{COLS[win][0]} TOOK OVER", W / 2, 1080, 60, font=B.FONT, col=COLS[win][1])
+                emoji(ctx, ICON[win], W / 2, 835, 230 * kk)
+                text(ctx, f"{COLS[win][0]} TOOK OVER", W / 2, 1095, 60, font=B.FONT, col=COLS[win][1])
             B.closing(ctx, theme, ts, 1200, "did your pick win?")
         v.emit()
     v.close()
