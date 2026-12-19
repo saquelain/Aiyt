@@ -69,7 +69,9 @@ def make(out, seed=1, **opts):
 
     v = Video(out, wav, fps)
     ctx = v.ctx
-    acc = hsv(hue, 0.85, 1.0)
+    # deep blue/indigo at full saturation is too dark to read on the near-black background
+    # (12-19, D19-3); lighten that band, keep every other hue as before
+    acc = hsv(hue, 0.5 if 0.6 < hue < 0.8 else 0.85, 1.0)
     for fi in range(int(dur * fps)):
         t = fi / fps
         if down:

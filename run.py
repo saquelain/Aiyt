@@ -61,6 +61,10 @@ def cmd_make(a):
            "made_at": iso(now()), **meta}
     with open(MANIFEST + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)      # several makes may run in parallel
+        old = next((r for r in load_jsonl(MANIFEST) if r["exp"] == a.exp), {})
+        for k in ("planned_title", "prepared"):   # set when a batch was made ahead for a later run
+            if k in old:
+                row[k] = old[k]
         rows = [r for r in load_jsonl(MANIFEST) if r["exp"] != a.exp] + [row]
         save_manifest(rows)
     print(json.dumps(row, ensure_ascii=False))
@@ -83,7 +87,7 @@ def cmd_upload(a):
     row = next(r for r in rows if r["exp"] == a.exp)
     if row.get("video_id"):
         sys.exit(f"{a.exp} already uploaded as {row['video_id']}")
-    title = a.title or row["title"]
+    title = a.title or row.get("planned_title") or row["title"]
     extra = f"{row['description_extra']}\n\n" if row.get("description_extra") else ""
     follow = "A new challenge every day. Follow so you don't miss tomorrow's.\n\n"
     desc = a.description or f"{title}\n\n{extra}{follow}{row.get('hashtags', '#shorts')}"
