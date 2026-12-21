@@ -21,8 +21,13 @@
     },
     {
       "format": "rps_battle",
-      "count": 2,
+      "count": 1,
       "what": "Satisfying: Rock Paper Scissors battle, straight-line motion with exact elastic bounces (walls and pieces), a touch converts the loser (owner-approved 12-16; no chasing, no wandering; new seed each, background rotates with the seed; 'pick one' hook)"
+    },
+    {
+      "format": "flag_battle",
+      "count": 1,
+      "what": "Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇'"
     },
     {
       "format": "color_war",
