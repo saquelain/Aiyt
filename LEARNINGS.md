@@ -186,15 +186,15 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D17-9 | stop_timer | 12-18 01:30 | Only 1 in 1000 can stop at 7.99 ⏱️ | 1,261 (63h) | 1,261 (63h) | D11-3's target (7.9k) on a new seed, 1.0×, 11.6s |
 | D17-10 | color_war | 12-18 03:30 | Pick a colour 👇 which one takes over the board? | 999 (61h) | 999 (61h) | ep 7, **20 s battle** (22.6s video, shortest), speed 800, 3/colour; BLUE wins 30% |
 | D17-11 | stop_levels | 12-18 06:00 | Sirf 1000 mein 1 level 3 paar kar paata hai ⏱️ | 1,361 (58h) | 1,361 (58h) | **NEW (daily new slot): first Hinglish levels** (`lang=hi`, 1.99/3.99/5.99), 11.2s; slot is 11:30 IST |
-| D19-1 | stop_timer | 12-21 09:30 | Only 1 in 1000 can stop at 6.99 ⏱️ | | | prepared 12-19, 1.05×, 9.9s; **1,185 / 29 likes at 6.8h** (~175 v/h, fast start, 2.4% likes) |
-| D21-1 | flag_battle | 12-21 12:30 | Country flags battle 🇮🇳🇺🇸🇧🇷🇯🇵 which country takes over? Pick yours 👇 | | | **NEW format**, `winner=IN` (India from 2 flags to 48), 36.8s; 324 / 1 like at 3.8h (~85 v/h, like rps_battle's slow start) |
-| D19-4 | rps_battle | 12-21 11:30 | Rock Paper Scissors battle 🪨📄✂️ which one takes over? Pick one 👇 | | | ep 4, new title with emoji, 28.0s; 300 / 3 likes at 4.8h (alive, unlike D17-8) |
-| D19-2 | stop_levels | 12-21 13:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | 1.99/3.99/6.99, 11.2s; 354 / 7 likes at 2.8h |
-| D19-9 | ring_escape | 12-21 15:30 | Will it break out of all 13 rings? 👀 | | | 1 ball, 13 rings, 25.2s; 0 views at 0.8h (too early) |
-| D19-5 | stop_timer | 12-21 17:30 | Only 1 in 1000 can stop at 1.99 ⏱️ | | | 0.3×, 9.9s; scheduled |
-| D19-8 | rps_battle | 12-21 19:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | 32.6s; scheduled |
-| D19-3 | stop_timer | 12-21 21:30 | Sirf 1000 mein 1 hi 3.99 pe rok paata hai ⏱️ | | | Hinglish, 0.6×, 9.9s; scheduled |
-| D19-10 | color_war | 12-21 23:30 | 4 colours, 30 seconds. Which one wins? Pick yours 👇 | | | 4/colour, speed 650, 32.6s; scheduled |
+| D19-1 | stop_timer | 12-21 09:30 | Only 1 in 1000 can stop at 6.99 ⏱️ | | | prepared 12-19, 1.05×, 9.9s; **1,185 / 29 likes at 6.8h** (~175 v/h, fast start, 2.4% likes); 1,553 / 33 likes at 14.8h (past 1k) |
+| D21-1 | flag_battle | 12-21 12:30 | Country flags battle 🇮🇳🇺🇸🇧🇷🇯🇵 which country takes over? Pick yours 👇 | | | **NEW format**, `winner=IN` (India from 2 flags to 48), 36.8s; 324 / 1 like at 3.8h (~85 v/h, like rps_battle's slow start); 817 / 3 likes, 1 comment at 11.8h |
+| D19-4 | rps_battle | 12-21 11:30 | Rock Paper Scissors battle 🪨📄✂️ which one takes over? Pick one 👇 | | | ep 4, new title with emoji, 28.0s; 300 / 3 likes at 4.8h (alive, unlike D17-8); 829 / 4 likes at 12.8h |
+| D19-2 | stop_levels | 12-21 13:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | 1.99/3.99/6.99, 11.2s; 354 / 7 likes at 2.8h; 1,034 / 19 likes at 10.8h (past 1k) |
+| D19-9 | ring_escape | 12-21 15:30 | Will it break out of all 13 rings? 👀 | | | 1 ball, 13 rings, 25.2s; 0 views at 0.8h (too early); 905 / 8 likes at 8.8h |
+| D19-5 | stop_timer | 12-21 17:30 | Only 1 in 1000 can stop at 1.99 ⏱️ | | | 0.3×, 9.9s; 971 / 17 likes at 6.8h |
+| D19-8 | rps_battle | 12-21 19:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | 32.6s; 551 / 4 likes at 4.8h |
+| D19-3 | stop_timer | 12-21 21:30 | Sirf 1000 mein 1 hi 3.99 pe rok paata hai ⏱️ | | | Hinglish, 0.6×, 9.9s; 492 / 13 likes at 2.8h (~175 v/h, 2.6% likes) |
+| D19-10 | color_war | 12-21 23:30 | 4 colours, 30 seconds. Which one wins? Pick yours 👇 | | | 4/colour, speed 650, 32.6s; 0 views at 0.8h (too early) |
 | D19-7 | stop_levels | 12-22 01:30 | Only 1 in 1000 can beat level 4 ⏱️ | | | 1.99/3.99/5.99/7.99, `level_t` 2.0, 11.9s; scheduled |
 | D19-6 | bounce_fill | 12-22 03:30 | It grows every time it bounces 🔴 how many until it's full? | | | `fill_s` 14, 16.2s; scheduled |
 | D19-11 | stop_bar | 12-22 06:00 | Green zone challenge · Day 4: only 1 in 1000 beat level 4 ⏱️ | | | day 4, sweeps 2.1/1.3/0.8/0.5, 8.3s; scheduled |
@@ -284,6 +284,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-21 05:45 UTC (owner session, catch-up): the daily batch failed at the usage limit on 12-18/19/20, so the prepared 12-19 batch (D19-1..11) was re-made (lengths identical) and scheduled 12-21 09:30 → 12-22 06:00 at the default slots. **The next daily batch must use the slots one day later (12-22 09:30 → 12-23 06:00)**, since today's are taken. D19-4's title was changed to "Rock Paper Scissors battle 🪨📄✂️ which one takes over? Pick one 👇" (the "Pick one before it starts" title went with dead D17-8). Subscribers 66.
 - 12-21 05:50 UTC: new format `flag_battle` (owner picked the Country Flags idea, asked for an India win): D21-1 India comes back from 2 flags, uploaded for 12-21 12:30 UTC (b1hp1W2M82I) between the D19 slots. Daily mix: rps_battle 2 → 1, flag_battle 1. Rotate the winner (India about half the time) so viewers don't learn the result.
 - 12-21 16:20 UTC via API (views check): **subscribers 66** (flat since 00:20), 206.4k lifetime views, 136 videos. Uploads have resumed (4 public so far). **D19-1 timer 6.99 has 1,185 / 29 likes at 6.8h** (~175 v/h, the fastest stopwatch start since D16-6), so a 3-day upload gap didn't hurt distribution. The first `flag_battle` D21-1 has 324 / 1 like at 3.8h (~85 v/h, the same slow start as rps_battle, which then settled at ~1k); D19-4 rps_battle with the emoji title is alive (300 / 3 likes at 4.8h), unlike dead D17-8. D19-2 levels 354 / 7 likes at 2.8h. Nothing new is 24h+ old yet; judge the D19/D21 batch on the 12-22 checks.
+- 12-22 00:20 UTC via API (views check): **subscribers 68** (66 at 16:20), 206.4k lifetime views (API lagging), 140 videos, **95 Shorts past 1,000 views** (new: D19-1, D19-2). No Short crossed 24h or 48h since the last check, so no table cells were filled; the D19/D21 batch reaches 24h from 12-22 09:30. **All 8 Shorts from it that have been public 2h+ are getting views, none dead.** D19-1 timer 6.99 leads with 1,553 / 33 likes at 14.8h; D19-5 timer 1.99 has 971 / 17 at 6.8h; the Hinglish timer D19-3 (3.99) 492 / 13 at 2.8h. First `flag_battle` D21-1 817 / 3 likes at 11.8h, level with rps_battle D19-4 (829 / 4 at 12.8h): on course for the usual ~1k with few likes. Older: D17-7 4-level x.99 levels still creeping up (1,538 at 67h → 1,647 at 99h). Analytics subs+ for Day 17: D17-5 2, D17-1, D17-3 and D17-9 1 each, the rest 0; all from stopwatch Shorts, none from the physics or battle formats.
 
 ## Ideas queue (try when a slot frees up)
 
