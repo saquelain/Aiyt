@@ -14,6 +14,8 @@
 
 > **2026-12-12 16:20 UTC: D11-1 `stop_levels` "Only 1 in 1000 can beat level 3" is the new channel best, 12,894 views / 226 likes at 29h; D11-3 "stop at 7.99" has 7,747 / 203 likes at 23h; subscribers 42.**
 
+> **2026-12-22 16:20 UTC: 101 Shorts are now past 1,000 views** (channel best is still D11-1 `stop_levels`, ~12.95k); first `flag_battle` D21-1 reached 1,237 at 28h; subscribers 68.
+
 Read this before every run. Add to it after every run.
 
 ## Rules (mistakes already made; never repeat them)
@@ -189,23 +191,23 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D17-9 | stop_timer | 12-18 01:30 | Only 1 in 1000 can stop at 7.99 ⏱️ | 1,261 (63h) | 1,261 (63h) | D11-3's target (7.9k) on a new seed, 1.0×, 11.6s |
 | D17-10 | color_war | 12-18 03:30 | Pick a colour 👇 which one takes over the board? | 999 (61h) | 999 (61h) | ep 7, **20 s battle** (22.6s video, shortest), speed 800, 3/colour; BLUE wins 30% |
 | D17-11 | stop_levels | 12-18 06:00 | Sirf 1000 mein 1 level 3 paar kar paata hai ⏱️ | 1,361 (58h) | 1,361 (58h) | **NEW (daily new slot): first Hinglish levels** (`lang=hi`, 1.99/3.99/5.99), 11.2s; slot is 11:30 IST |
-| D19-1 | stop_timer | 12-21 09:30 | Only 1 in 1000 can stop at 6.99 ⏱️ | | | prepared 12-19, 1.05×, 9.9s; **1,185 / 29 likes at 6.8h** (~175 v/h, fast start, 2.4% likes); 1,553 / 33 likes at 14.8h (past 1k); 1,640 / 34 likes at 23h |
-| D21-1 | flag_battle | 12-21 12:30 | Country flags battle 🇮🇳🇺🇸🇧🇷🇯🇵 which country takes over? Pick yours 👇 | | | **NEW format**, `winner=IN` (India from 2 flags to 48), 36.8s; 324 / 1 like at 3.8h (~85 v/h, like rps_battle's slow start); 817 / 3 likes, 1 comment at 11.8h; 1,124 / 3 likes at 20h |
-| D19-4 | rps_battle | 12-21 11:30 | Rock Paper Scissors battle 🪨📄✂️ which one takes over? Pick one 👇 | | | ep 4, new title with emoji, 28.0s; 300 / 3 likes at 4.8h (alive, unlike D17-8); 829 / 4 likes at 12.8h; 831 / 4 likes at 21h |
-| D19-2 | stop_levels | 12-21 13:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | 1.99/3.99/6.99, 11.2s; 354 / 7 likes at 2.8h; 1,034 / 19 likes at 10.8h (past 1k); 1,051 / 19 likes at 19h |
-| D19-9 | ring_escape | 12-21 15:30 | Will it break out of all 13 rings? 👀 | | | 1 ball, 13 rings, 25.2s; 0 views at 0.8h (too early); 905 / 8 likes at 8.8h; 913 / 8 likes at 17h |
-| D19-5 | stop_timer | 12-21 17:30 | Only 1 in 1000 can stop at 1.99 ⏱️ | | | 0.3×, 9.9s; 971 / 17 likes at 6.8h; 986 / 18 likes at 15h |
-| D19-8 | rps_battle | 12-21 19:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | 32.6s; 551 / 4 likes at 4.8h; 999 / 3 likes at 13h |
-| D19-3 | stop_timer | 12-21 21:30 | Sirf 1000 mein 1 hi 3.99 pe rok paata hai ⏱️ | | | Hinglish, 0.6×, 9.9s; 492 / 13 likes at 2.8h (~175 v/h, 2.6% likes); 952 / 16 likes at 11h |
-| D19-10 | color_war | 12-21 23:30 | 4 colours, 30 seconds. Which one wins? Pick yours 👇 | | | 4/colour, speed 650, 32.6s; 0 views at 0.8h (too early); 253 / 0 likes at 9h |
-| D19-7 | stop_levels | 12-22 01:30 | Only 1 in 1000 can beat level 4 ⏱️ | | | 1.99/3.99/5.99/7.99, `level_t` 2.0, 11.9s; 1,051 / 18 likes at 7h |
-| D19-6 | bounce_fill | 12-22 03:30 | It grows every time it bounces 🔴 how many until it's full? | | | `fill_s` 14, 16.2s; 270 / 1 likes at 5h |
-| D19-11 | stop_bar | 12-22 06:00 | Green zone challenge · Day 4: only 1 in 1000 beat level 4 ⏱️ | | | day 4, sweeps 2.1/1.3/0.8/0.5, 8.3s; 779 / 13 likes at 3h |
-| D22-1 | stop_timer | 12-22 11:30 | Only 1 in 1000 can stop at 5.99 ⏱️ | | | 0.9×, 9.9s; scheduled |
+| D19-1 | stop_timer | 12-21 09:30 | Only 1 in 1000 can stop at 6.99 ⏱️ | 1,670 (31h) | | prepared 12-19, 1.05×, 9.9s; **1,185 / 29 likes at 6.8h** (~175 v/h, fast start, 2.4% likes); 1,553 / 33 likes at 14.8h (past 1k); 1,640 / 34 likes at 23h; 1,670 / 34 likes at 31h |
+| D21-1 | flag_battle | 12-21 12:30 | Country flags battle 🇮🇳🇺🇸🇧🇷🇯🇵 which country takes over? Pick yours 👇 | 1,237 (28h) | | **NEW format**, `winner=IN` (India from 2 flags to 48), 36.8s; 324 / 1 like at 3.8h (~85 v/h, like rps_battle's slow start); 817 / 3 likes, 1 comment at 11.8h; 1,124 / 3 likes at 20h; 1,237 / 3 likes at 28h |
+| D19-4 | rps_battle | 12-21 11:30 | Rock Paper Scissors battle 🪨📄✂️ which one takes over? Pick one 👇 | 832 (29h) | | ep 4, new title with emoji, 28.0s; 300 / 3 likes at 4.8h (alive, unlike D17-8); 829 / 4 likes at 12.8h; 831 / 4 likes at 21h; 832 / 4 likes at 29h |
+| D19-2 | stop_levels | 12-21 13:30 | Only 1 in 1000 can beat level 3 ⏱️ | 1,061 (27h) | | 1.99/3.99/6.99, 11.2s; 354 / 7 likes at 2.8h; 1,034 / 19 likes at 10.8h (past 1k); 1,051 / 19 likes at 19h; 1,061 / 19 likes at 27h |
+| D19-9 | ring_escape | 12-21 15:30 | Will it break out of all 13 rings? 👀 | 914 (25h) | | 1 ball, 13 rings, 25.2s; 0 views at 0.8h (too early); 905 / 8 likes at 8.8h; 913 / 8 likes at 17h; 914 / 8 likes at 25h |
+| D19-5 | stop_timer | 12-21 17:30 | Only 1 in 1000 can stop at 1.99 ⏱️ | | | 0.3×, 9.9s; 971 / 17 likes at 6.8h; 986 / 18 likes at 15h; 1,027 / 21 likes at 23h |
+| D19-8 | rps_battle | 12-21 19:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | 32.6s; 551 / 4 likes at 4.8h; 999 / 3 likes at 13h; 1,019 / 3 likes at 21h |
+| D19-3 | stop_timer | 12-21 21:30 | Sirf 1000 mein 1 hi 3.99 pe rok paata hai ⏱️ | | | Hinglish, 0.6×, 9.9s; 492 / 13 likes at 2.8h (~175 v/h, 2.6% likes); 952 / 16 likes at 11h; 994 / 17 likes at 19h |
+| D19-10 | color_war | 12-21 23:30 | 4 colours, 30 seconds. Which one wins? Pick yours 👇 | | | 4/colour, speed 650, 32.6s; 0 views at 0.8h (too early); 253 / 0 likes at 9h; 705 / 4 likes at 17h |
+| D19-7 | stop_levels | 12-22 01:30 | Only 1 in 1000 can beat level 4 ⏱️ | | | 1.99/3.99/5.99/7.99, `level_t` 2.0, 11.9s; 1,051 / 18 likes at 7h; 1,199 / 22 likes at 15h |
+| D19-6 | bounce_fill | 12-22 03:30 | It grows every time it bounces 🔴 how many until it's full? | | | `fill_s` 14, 16.2s; 270 / 1 likes at 5h; 946 / 5 likes at 13h |
+| D19-11 | stop_bar | 12-22 06:00 | Green zone challenge · Day 4: only 1 in 1000 beat level 4 ⏱️ | | | day 4, sweeps 2.1/1.3/0.8/0.5, 8.3s; 779 / 13 likes at 3h; 1,141 / 17 likes at 10h |
+| D22-1 | stop_timer | 12-22 11:30 | Only 1 in 1000 can stop at 5.99 ⏱️ | | | 0.9×, 9.9s; 1,033 / 15 likes at 4.9h |
 | D22-2 | stop_levels | 12-22 15:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | 2.99/4.99/7.99, 11.2s; scheduled |
-| D22-3 | rps_battle | 12-22 09:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | peach, SCISSORS wins, 32.3s; scheduled |
+| D22-3 | rps_battle | 12-22 09:30 | Rock Paper Scissors battle: who takes over? Pick one 👇 | | | peach, SCISSORS wins, 32.3s; 909 / 3 likes at 6.9h |
 | D22-4 | stop_timer | 12-22 19:30 | Only 1 in 1000 can stop at 2.99 ⏱️ | | | 0.45×, 9.9s; scheduled |
-| D22-5 | flag_battle | 12-22 13:30 | Country flags battle 🇧🇷🇮🇳🇲🇽🇯🇵 which country takes over? Pick yours 👇 | | | `winner=BR`, 33.3s; scheduled |
+| D22-5 | flag_battle | 12-22 13:30 | Country flags battle 🇧🇷🇮🇳🇲🇽🇯🇵 which country takes over? Pick yours 👇 | | | `winner=BR`, 33.3s; 805 / 4 likes at 2.9h |
 | D22-6 | stop_levels | 12-22 23:30 | Only 1 in 1000 can beat level 4 ⏱️ | | | 4 levels 1.99/2.99/4.99/6.99, 11.9s; scheduled |
 | D22-7 | ring_escape | 12-22 21:30 | Pick a colour 👇 which ball breaks the most rings? | | | 4-ball race, 14 rings, 25.1s; scheduled |
 | D22-8 | stop_timer | 12-23 01:30 | Sirf 1000 mein 1 hi 7.99 pe rok paata hai ⏱️ | | | Hinglish, 1.0×, 11.6s; scheduled |
@@ -315,6 +317,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 - 12-22 05:10 UTC (owner session): the 12-21 batch failed at the usage limit again (4th day), so the D22 batch was made and scheduled here, 12-22 09:30 → 12-23 06:00. **Next batch: slots from 12-23 09:30.** flag_battle D22-5 used `winner=BR` (India won 12-21). `flag_battle` with no `winner` gave India again by chance and a 40 s run; pass a winner and check `length_s`. New preview `zombie_outbreak` (1 zombie vs 33 people, straight-line elastic physics, a bite infects 35% of the time, live timer, patient-zero ring, last-survivor spotlight) built for the owner, not in the mix. Subscribers 69.
 - 12-22 05:05 UTC: owner approved `zombie_outbreak` for the daily mix as a **12th slot** (slots_per_day 11 → 12, extra default time 07:45 UTC; no other format lost a slot). First one D22-12 (MXUG7w1wN44) scheduled 12-23 07:45. 12 uploads in one Pacific day worked on 12-20 and 12-21.
 - 12-22 08:35 UTC via API (daily run, first scheduled run to work since 12-17): **subscribers 69** (60 on 12-17, +9 in 5 days), 212.9k lifetime views, 143 videos. Nothing new is 24h+ old (D19-1 is 23h), so no cells filled. **D19-1 timer 6.99 leads the batch with 1,640 / 34 likes at 23h; D19-11 `stop_bar` (Day 4) has 779 / 13 likes at 2.6h (~300 v/h), the fastest start of the batch**; D19-7 4-level x.99 1,051 at 7h. Slow: D19-10 color_war 253 / 0 likes at 9h (its usual pace is ~900 by then) and D19-6 bounce_fill 270 at 5h. Dead uploads: none new. **Color War retention depends on length**: 51–60% watched for the 25–30 s battles, 80% for the 20 s one (D17-10), at equal views, so D23-4 is 20 s again. Other physics: rps 69–74%, ring_escape 68–75%, bounce_fill 92%; stopwatch 86–100%. Analytics still ends at Day 17: the week's subs all came from stopwatch Shorts plus 1 each from ring_escape D16-9 and color_war D16-10. New format `stop_eclipse` (D23-8) built. **Next batch: slots from 12-24 09:30.**
+- 12-22 16:20 UTC via API (views check): **subscribers 68** (69 at 08:35; counts wobble), 218.7k lifetime views, 147 videos, **101 tracked Shorts past 1,000 views** (new since 08:35: D19-11, D19-5, D19-8, D22-1). First 24h numbers of the D19/D21 batch: **timer D19-1 6.99 1,670 / 34 likes (31h), first `flag_battle` D21-1 1,237 / 3 likes (28h)**, levels D19-2 1,061 / 19 (27h), ring_escape D19-9 914 / 8 (25h), rps_battle D19-4 832 / 4 (29h, flat since 13h). No breakout. flag_battle's first episode beats every rps_battle so far (best 1,019) on views, but with the same very low likes (0.2%). **The second flag_battle D22-5 (Brazil) has 805 / 4 likes at 2.9h (~280 v/h, against ~85 v/h for the first at 3.8h)**, and timer D22-1 5.99 has 1,033 / 15 at 4.9h (~210 v/h): both fast starts, judge at 24h. The slow starters recovered: D19-6 bounce_fill 270 → 946, D19-10 color_war 253 → 705. stop_bar D19-11 slowed to 1,141 / 17 at 10h. No new dead uploads (D22-2 levels has 0 views at 0.9h, too early to say). Analytics still ends at Day 17.
 
 ## Ideas queue (try when a slot frees up)
 
