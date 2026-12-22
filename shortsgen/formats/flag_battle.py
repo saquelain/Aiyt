@@ -122,10 +122,23 @@ def make(out, seed=1, **opts):
             continue
         # about 30-38 s, with the last two countries fighting for a while
         duel = end - (outs[-2][0] if len(outs) >= 2 else 0)
-        score = max(0.0, 30 - end) + max(0.0, end - 38) - 0.3 * min(duel, 8)
+        # and no long mop-up: penalise the time after one flag holds >=85% (Rule 33, 12-22),
+        # and reward lead changes so the result isn't obvious from the start
+        decided, changes, lead = end, 0, None
+        for fi in range(0, len(frames), 15):
+            c = np.bincount(frames[fi][1], minlength=N)
+            ld = int(c.argmax())
+            if c[ld] >= 0.85 * c.sum():
+                decided = fi / FPS
+                break
+            if (c == c[ld]).sum() == 1 and ld != lead:
+                changes += lead is not None
+                lead = ld
+        score = (max(0.0, 28 - end) + max(0.0, end - 38) - 0.3 * min(duel, 8)
+                 + 0.6 * max(0.0, end - decided - 4) - 0.4 * min(changes, 4))
         if best is None or score < best[0]:
             best = (score, sub)
-        if score <= -2.0:
+        if score <= -3.4:
             break
     if best is None:
         raise SystemExit("no run found for that winner; try another seed")

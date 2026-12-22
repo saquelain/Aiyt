@@ -36,7 +36,7 @@ def _simulate(seed, n, limit, bite=BITE):
     rng = np.random.default_rng(seed)
     coin = random.Random(seed * 13 + 5)
     # people on a jittered grid, the zombie in the middle
-    cols, rows = 6, 6
+    cols, rows = 6, 6 if n <= 35 else 7          # 6x6 holds 35 people + the zombie
     gx = np.linspace(X0 + 70, X1 - 70, cols)
     gy = np.linspace(Y0 + 70, Y1 - 70, rows)
     cells = [(x, y) for y in gy for x in gx]

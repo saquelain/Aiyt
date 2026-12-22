@@ -69,7 +69,8 @@ def make(out, seed=1, **opts):
         for cand in levels:
             if t >= cand["start"]:
                 L = cand
-        acc = hsv((hue + 0.18 * (L["lv"] - 1)) % 1, 0.85, 1.0)
+        h = (hue + 0.18 * (L["lv"] - 1)) % 1
+        acc = hsv(h, 0.5 if 0.6 < h < 0.8 else 0.85, 1.0)   # deep blue is unreadable here (Rule 31)
         lt = t - L["start"]
         if lt < 0:
             val = 0.0
@@ -104,7 +105,7 @@ def make(out, seed=1, **opts):
         ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (val % 1.0))
         ctx.stroke()
         if end:
-            text(ctx, f"{len(levels)} / {len(levels)} ?", cx, cy + 60, 165, col=(1, 1, 1), outline=10)
+            text(ctx, f"{len(levels)} / {len(levels)} ?", cx, cy + 52, 145, col=(1, 1, 1), outline=10)
         else:
             text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=(0.3, 1, 0.4) if hit else (1, 1, 1),
                  outline=10, font="DejaVu Sans Mono")
