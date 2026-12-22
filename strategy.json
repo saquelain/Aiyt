@@ -1,5 +1,5 @@
 {
-  "slots_per_day": 11,
+  "slots_per_day": 12,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
@@ -28,6 +28,11 @@
       "format": "flag_battle",
       "count": 1,
       "what": "Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇'"
+    },
+    {
+      "format": "zombie_outbreak",
+      "count": 1,
+      "what": "Satisfying: Zombie Outbreak, 1 zombie vs 33 people, straight-line elastic physics, a bite infects 35% of the time, live timer, 'guess the time' hook (owner-approved 12-22). New seed each; vary `people` (28-40) and `target` seconds a little; title '1 zombie vs N people 🧟 how long until everyone is infected? Guess 👇'"
     },
     {
       "format": "color_war",
@@ -61,6 +66,7 @@
     "23:30",
     "01:30",
     "03:30",
-    "06:00"
+    "06:00",
+    "07:45"
   ]
 }
