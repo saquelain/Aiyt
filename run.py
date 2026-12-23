@@ -99,8 +99,12 @@ def cmd_upload(a):
             sys.exit(f"{a.exp}: YouTube refused the upload ({reason}). Not uploaded; it stays in "
                      "manifest.jsonl without a video_id, so re-make and upload it tomorrow.")
         raise
-    row.update(video_id=vid, title=title, publish_at=a.publish_at or iso(now()), uploaded_at=iso(now()))
-    save_manifest(rows)
+    with open(MANIFEST + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)      # re-read: a make or upload may have written meanwhile
+        rows = load_jsonl(MANIFEST)
+        row = next(r for r in rows if r["exp"] == a.exp)
+        row.update(video_id=vid, title=title, publish_at=a.publish_at or iso(now()), uploaded_at=iso(now()))
+        save_manifest(rows)
     print(vid, f"https://youtube.com/shorts/{vid}")
 
 

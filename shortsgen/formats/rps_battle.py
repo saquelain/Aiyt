@@ -219,7 +219,7 @@ def make(out, seed=1, **opts):
             text(ctx, "PICK ONE", W / 2, 212, 70, font=B.FONT, col=theme["ink"])
         else:
             name, col = COLS[win]
-            text(ctx, f"{name} WINS!", W / 2, 212, 76, font=B.FONT, col=col)
+            text(ctx, f"{name} {'WIN' if name == 'SCISSORS' else 'WINS'}!", W / 2, 212, 76, font=B.FONT, col=col)
         for k in range(3):
             cx = W / 2 + (k - 1) * 300
             emoji(ctx, ICON[k], cx - 50, 328, 58)

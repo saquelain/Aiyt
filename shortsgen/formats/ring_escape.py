@@ -196,6 +196,10 @@ def make(out, seed=1, **opts):
             bt = [0.0] + [t for t, kind, _ in sim.events if kind == "break"]
             worst = max(b - a for a, b in zip(bt, bt[1:]))
             score = worst + 0.35 * abs(sim.t - target)
+            if n_balls > 1:      # "which ball wins?" needs a winner: avoid sub-seeds that end tied (12-23)
+                tally = [sum(1 for _, kind, d in sim.events if kind == "break" and d[1] == k) for k in range(n_balls)]
+                if sorted(tally)[-1] == sorted(tally)[-2]:
+                    score += 8
             if best is None or score < best[0]:
                 best = (score, sub, gs)
     if best is None:
@@ -426,7 +430,7 @@ def make(out, seed=1, **opts):
                 ctx.arc(-200, -20, 20, 0, 2 * math.pi)
                 ctx.set_source_rgb(*col)
                 ctx.fill()
-                text(ctx, f"{row + 1}.", -290, 0, 52, font=FONT, col=(0.75, 0.75, 0.85), align="left")
+                text(ctx, f"{1 + sum(s > score[k] for s in score)}.", -290, 0, 52, font=FONT, col=(0.75, 0.75, 0.85), align="left")
                 text(ctx, name, -165, 0, 52, font=FONT, col=col, align="left")
                 text(ctx, f"{score[k]} ring{'s' if score[k] != 1 else ''}", 120, 0, 52, font=FONT, col=(1, 1, 1), align="left")
                 ctx.restore()
