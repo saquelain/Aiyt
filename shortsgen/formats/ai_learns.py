@@ -6,7 +6,7 @@ Short and its `evolve` hooked so we know when a generation ends).
 
 One continuous run, no cuts (owner, 12-24): every generation from 1 to the end plays in order.
 Between important generations the video flies through at hundreds of times real speed; it eases
-down to 3x real speed for the generations that matter (generation 1, the first success, 20
+down to 3x real speed (or just enough faster that one lasts at most ~6 s) for the generations that matter (generation 1, the first success, 20
 successes, mastering level 1, the first try at a harder level, mastering that) and a stamp pops
 the moment the milestone happens. Live generation counter, speed tag, success/fail counters and
 a per-generation chart. Icons, never emoji (owner, 12-24): Tabler icons via `shortsgen.icons`.
@@ -112,20 +112,24 @@ def _score(ms, hist, pop):
         + 12 * d["hard_first"]["level"] - max(0, d["hard_clear"]["gen"] - 600) * 0.1
 
 
-def _schedule(ms, hist, slow, fast_s=9.0, r=0.12):
-    """stepAll() calls per frame for every generation: `slow` at milestones, easing to fast between."""
+def _schedule(ms, hist, slow, fast_s=9.0, r=0.12, cap_s=6.0):
+    """stepAll() calls per frame for every generation: `slow` (3x real time) at milestones, or just
+    fast enough that a milestone generation lasts at most cap_s seconds; easing to fast between.
+    Returns (K per generation, {milestone gen: its K})."""
     G = ms[-1][1]
     mg = [g for _, g, _ in ms]
     steps = [hist[g - 1]["steps"] for g in range(1, G + 1)]
+    mk = {g: max(slow, steps[g - 1] / (cap_s * FPS)) for g in mg}
     dist = [min(abs(g - m) for m in mg) for g in range(1, G + 1)]
     n_far = sum(1 for d in dist if d >= 3)
     fmin = max(0.12, min(4.0, fast_s * FPS / max(1, n_far)))
     K = []
     for i in range(G):
-        sf = steps[i] / slow
+        near = min(mg, key=lambda m: abs(m - (i + 1)))
+        sf = steps[i] / mk[near]
         f = sf if dist[i] == 0 else max(fmin, sf * r ** dist[i])
-        K.append(max(slow, steps[i] / f))
-    return K
+        K.append(mk[i + 1] if dist[i] == 0 else max(mk[near], steps[i] / f))
+    return K, mk
 
 
 def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulations", tries=4, fast_s=9.0, **_):
@@ -152,7 +156,7 @@ def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulati
             raise SystemExit(f"{sim}: no run mastered a harder level within {cfg['probe']} generations")
         _, base, ms, pr = best
         slow = SLOW_X / (pr["dt"] * 60)
-        K = _schedule(ms, pr["hist"], slow, float(fast_s))
+        K, mk = _schedule(ms, pr["hist"], slow, float(fast_s))
         cap = os.path.join(tmp, "cap")
         rs = [[x["rs0"], x["rs1"]] for x in pr["hist"][:len(K)]]
         _node({**base, "out": cap, "schedule": {"K": K, "hold": {g: 45 for _, g, _ in ms}, "rs": rs}}, tmp)
@@ -163,7 +167,7 @@ def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulati
                  if (a["ok"], a["bad"], a["level"]) != (b["ok"], b["bad"], b["level"])]
         if drift:
             raise SystemExit(f"{sim}: recording drifted from the probe at {len(drift)} generations, first {drift[:3]}")
-        return _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, slow, rng)
+        return _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -201,7 +205,7 @@ def _caption(ctx, s, y, alpha=1.0, col=(1, 1, 1), name=None, icol=None):
         text(ctx, s, W / 2, y, 40, font=FONT, col=col, max_w=960)
 
 
-def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, slow, rng):
+def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng):
     hist, dt, levels = pr["hist"], pr["dt"], pr["levels"]
     pop = hist[0]["pop"]
     mkind = {g: (k, thr) for k, g, thr in ms}
@@ -211,7 +215,7 @@ def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, slow, rng):
     n_run = len(frames)
     total = n_run + END
     dur = total / FPS
-    is_slow = [st["K"] <= slow * 1.01 for st in frames]
+    is_slow = [st["gen"] in mk and st["K"] <= mk[st["gen"]] * 1.01 for st in frames]
 
     pop_at = {}                                # frame where each milestone's stamp pops
     for i, st in enumerate(frames):
