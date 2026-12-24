@@ -46,14 +46,14 @@ const ADAPTERS = {
   const crop = plan.crop || null;   // [x, y, w, h] of the canvas to keep
   fs.mkdirSync(plan.out, { recursive: true });
   if (plan.probe) {   // train without drawing and log every generation's result
-    const code = `{const h=[];while(S.gen<${plan.probe}){let a=1;while(a>0){${A.tick};a=${A.alive}}h.push(${A.stats});${A.evolve}}h}`;
+    const code = `{const h=[];while(S.gen<${plan.probe}){let a=1,n=0;while(a>0){${A.tick};a=${A.alive};n++}h.push({...${A.stats},steps:n});${A.evolve}}h}`;
     const hist = await p.evaluate(c => __ev(c), code);
     fs.writeFileSync(path.join(plan.out, 'probe.json'), JSON.stringify(hist));
     await b.close(); return;
   }
   const frames = [], segs = [];
   let n = 0;
-  const grab = async () => {
+  const grab = async (extra) => {
     const [url, st] = await p.evaluate(([draw, stats, cvs, crop]) => {
       const st = __ev(`{const r=__rs();${draw};__rs(r)};${stats}`);
       let c = document.querySelector(cvs);
@@ -66,8 +66,32 @@ const ADAPTERS = {
       return [c.toDataURL('image/jpeg', 0.92), st];
     }, [A.draw, A.stats, A.canvas, crop]);
     fs.writeFileSync(path.join(plan.out, `f${String(n).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
-    frames.push(st); n++;
+    frames.push(extra ? { ...st, ...extra } : st); n++;
   };
+  if (plan.schedule) {
+    // continuous: play every generation from 1 to schedule.K.length; K[g-1] = ticks per video
+    // frame while generation g runs (3 = the page's 3x speed, 1000 = flying through generations);
+    // hold[g] = frames to freeze on generation g's result
+    const K = plan.schedule.K, hold = plan.schedule.hold || {};
+    let carry = 0;
+    await p.evaluate(([g, train]) => __ev(`{let c=0;while(S.gen+1<${g}&&c<5e7){${train};c++}}`), [plan.schedule.from || 1, A.train]);
+    for (let g = plan.schedule.from || 1; g <= K.length; g++) {
+      const k = K[g - 1];
+      for (;;) {
+        const need = Math.max(1, Math.round(k - carry));
+        const [alive, t] = await p.evaluate(([tk, al, need]) => __ev(`{let a=${al},t=0;while(a>0&&t<${need}){${tk};a=${al};t++}[a,t]}`), [A.tick, A.alive, need]);
+        carry += t;
+        if (carry >= k - 0.5) { await grab({ K: k }); carry = 0; }
+        if (alive === 0) {
+          if (hold[g]) { for (let h = 0; h < hold[g]; h++) await grab({ K: k, hold: h }); carry = 0; }
+          if (g < K.length) await p.evaluate(ev => __ev(ev), A.evolve);
+          break;
+        }
+      }
+    }
+    fs.writeFileSync(path.join(plan.out, 'meta.json'), JSON.stringify({ frames }));
+    await b.close(); return;
+  }
   for (const seg of plan.segments) {
     // train (no drawing) until the generation to show is the current one
     await p.evaluate(([g, train]) => __ev(`{let c=0;while(S.gen+1<${g}&&c<5e7){${train};c++}}`), [seg.gen, A.train]);
