@@ -1,5 +1,5 @@
 {
-  "slots_per_day": 12,
+  "slots_per_day": 13,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
@@ -50,6 +50,11 @@
       "what": "Satisfying: ball grows every bounce until the circle is full ('It grows every time it bounces' title)"
     },
     {
+      "format": "ai_learns",
+      "count": 1,
+      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). One continuous run, generation 1 to mastery: fast between milestones, 3x at milestones, icons not emoji (owner, 12-24). Rotate `--opt sim=` through ai_learns.SIMS (never the same sim two days running; after all have aired, repeat with a new seed). Title: 'AI learns to <X>: generation 1 vs <N>' (meta title). Skip the day if an ai_learns Short is already scheduled for it."
+    },
+    {
       "format": "new",
       "count": 1,
       "what": "Something new each day: a new format or a big variation (hook, title, length, language)"
@@ -67,6 +72,7 @@
     "01:30",
     "03:30",
     "06:00",
-    "07:45"
+    "07:45",
+    "08:45"
   ]
 }
