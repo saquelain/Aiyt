@@ -99,7 +99,7 @@ def make(out, seed=1, **opts):
     n = int(opts.get("people", 33))
     target = float(opts.get("target", 30))
     best = None
-    for j in range(30):
+    for j in range(96):
         sub = seed * 100 + j
         frames, bites, end, face, blocks = _simulate(sub, n, 50)
         if end is None:
@@ -108,6 +108,8 @@ def make(out, seed=1, **opts):
         t_half = next(t for k, (t, _) in enumerate(bites) if k + 2 >= (n + 1) / 2)
         last = end - bites[-2][0] if len(bites) >= 2 else 0
         score = abs(end - target) - 0.4 * min(last, 6) - 0.1 * min(t_half, 12)
+        score += 1.5 * max(0, bites[0][0] - 3)   # a slow start, but the first bite within ~3 s
+        score += 3 * max(0, 2 - last)            # keep the LAST SURVIVOR moment
         if best is None or score < best[0]:
             best = (score, sub)
     sub = best[1]
@@ -270,7 +272,7 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 2),
-        "params": {"people": n, "sub": sub, "secs": round(end, 2), "last_alone": round(end - bites[-2][0], 2)},
+        "params": {"people": n, "sub": sub, "secs": round(end, 2), "first_bite": round(bites[0][0], 2), "last_alone": round(end - bites[-2][0], 2)},
         "title": rng.choice(TITLES),
         "tags": ["satisfying", "zombie", "simulation", "outbreak", "guess the time", "physics", "asmr"],
         "hashtags": "#shorts #zombie #simulation #satisfying",

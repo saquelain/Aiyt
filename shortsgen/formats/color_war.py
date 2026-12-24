@@ -92,7 +92,13 @@ def make(out, seed=1, **opts):
     speed = float(opts.get("speed", 720))
     per = int(opts.get("per", 3))
     boost_at = secs - 10
-    frames, flips = _simulate(seed, secs, speed, boost_at, 1.4, per)
+    # a "which one wins?" video needs a visible winner: on a (near) tie take the next sub-seed
+    for i in range(12):
+        sub = seed + 100000 * i
+        frames, flips = _simulate(sub, secs, speed, boost_at, 1.4, per)
+        top = sorted(int((frames[-1][1] == k).sum()) for k in range(4))
+        if top[-1] - top[-2] >= 5:
+            break
     tail = 2.6
     dur = secs + tail
     final = frames[-1][1]
@@ -279,7 +285,7 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 2),
-        "params": {"secs": secs, "speed": speed, "per": per, "share": share, "flips": len(flips)},
+        "params": {"sub": sub, "secs": secs, "speed": speed, "per": per, "share": share, "flips": len(flips)},
         "title": rng.choice(TITLES),
         "tags": ["satisfying", "oddly satisfying", "satisfying video", "simulation", "color battle",
                  "territory", "pick a color", "physics", "asmr", "relaxing"],
