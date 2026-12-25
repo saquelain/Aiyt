@@ -177,7 +177,8 @@ def make(out, seed=1, **opts):
             ctx.set_line_width(4)
             ctx.set_source_rgba(*GREEN, 0.9 * fade)
             ctx.stroke()
-            text(ctx, "PATIENT ZERO", x, y - 62, 32, font=B.FONT, col=GREEN)
+            # keep the label inside the board (it stuck out left on 12-25), under the ring if near the top
+            text(ctx, "PATIENT ZERO", min(max(x, X0 + 125), X1 - 125), y - 62 if y > Y0 + 110 else y + 88, 32, font=B.FONT, col=GREEN)
         # last survivor spotlight
         if humans == 1 and not done:
             i = int(np.nonzero(~zom)[0][0])
