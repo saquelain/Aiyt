@@ -52,7 +52,7 @@
     {
       "format": "ai_learns",
       "count": 1,
-      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). One continuous run, generation 1 to mastery: fast between milestones, 3x at milestones, icons not emoji (owner, 12-24). Rotate `--opt sim=` through ai_learns.SIMS (never the same sim two days running; after all have aired, repeat with a new seed). Title: 'AI learns to <X>: generation 1 vs <N>' (meta title). Skip the day if an ai_learns Short is already scheduled for it."
+      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken."
     },
     {
       "format": "new",

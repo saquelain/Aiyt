@@ -6,7 +6,8 @@
 // Works for every page that has the common shape: S, stepAll(), evolve(), frame(), K or pop.
 //
 // usage: node capture.js <plan.json>
-//   plan = {sim, root, seed, width, height, out, probe: N}                     -> out/probe.json
+//   plan = {sim, root, seed, width, height, out, level, probe: N, extra}       -> out/probe.json
+//          (one level only, 0-based; the probe stops `extra` generations after the level is mastered)
 //   plan = {sim, root, seed, width, height, out, schedule: {K: [...], hold: {gen: frames}}}
 //          K[g-1] = stepAll() calls per video frame while generation g runs     -> out/f*.jpg + meta.json
 const { chromium } = require('playwright');
@@ -21,8 +22,8 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
   const file = path.join(plan.root, plan.sim, 'index.html');
   const html = fs.readFileSync(file, 'utf8')
     .replace('window.claude?.hot?.ready?', 'window.__ev=s=>eval(s);window.claude?.hot?.ready?')
-    .replace('</head>', `<style>#world{width:${plan.width}px!important;max-width:none!important;aspect-ratio:${plan.width}/${plan.height}!important}</style></head>`);
-  const b = await chromium.launch();
+    .replace('</head>', `<style>#world,#world3d{width:${plan.width}px!important;height:${plan.height}px!important;max-width:none!important;aspect-ratio:auto!important}</style></head>`);
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });  // WebGL for the 3D pages
   const p = await b.newPage({ viewport: { width: plan.width + 600, height: plan.height + 600 }, deviceScaleFactor: 1 });
   await p.addInitScript(seed => {
     let s = seed >>> 0; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -41,14 +42,18 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
     {const _e=evolve;evolve=function(){window.__done=true};window.__next=()=>{window.__done=false;_e()}}
     window.__dt=typeof DT!=='undefined'?DT:1/60;`));
   const dt = await p.evaluate(() => window.__dt);
+  // one level only (owner, 12-26): no auto-advance, fresh random brains on plan.level (0-based)
+  await p.evaluate(l => __ev(`auto=false;S.level=${l};S.gen=0;S.hist=[];for(const k of ['streak','best','onL','succ','attempts'])if(k in S)S[k]=0;if('okH' in S)S.okH=[];spawn(Array.from({length:POP},newGenome))`), plan.level || 0);
   fs.mkdirSync(plan.out, { recursive: true });
 
   if (plan.probe) {   // train with the same stepAll calls as the recording, logging each generation's result
     // rs0/rs1 = Math.random state when the generation starts / when it ends: the recording restores
     // both, because some pages' drawing consumes random numbers (e.g. effects for the surfer the
     // camera follows), which would otherwise make the recorded run drift from this one
-    const hist = await p.evaluate(([n, stats]) => __ev(`{const h=[];while(S.gen<${n}){const rs0=__rs();let c=0;while(!window.__done&&c<1e6){stepAll();c++}h.push({...${stats},steps:c,rs0,rs1:__rs()});__next()}h}`), [plan.probe, STATS]);
-    const info = await p.evaluate(() => __ev(`({adv:typeof CF!=='undefined'?CF.adv:null,levels:typeof LEVELS!=='undefined'?LEVELS.map(l=>l.name):[]})`));
+    // stops `extra` generations after the first one with >= CF.adv successes (the level is mastered)
+    const extra = plan.extra ?? 60;
+    const hist = await p.evaluate(([n, stats, extra]) => __ev(`{const h=[];let m=0;while(S.gen<${n}&&!(m&&S.gen>=m+${extra})){const rs0=__rs();let c=0;while(!window.__done&&c<1e6){stepAll();c++}const st=${stats};h.push({...st,steps:c,rs0,rs1:__rs()});if(!m&&typeof CF!=='undefined'&&st.ok>=CF.adv)m=S.gen+1;__next()}h}`), [plan.probe, STATS, extra]);
+    const info = await p.evaluate(() => __ev(`({adv:typeof CF!=='undefined'?CF.adv:null,levels:(typeof LEVELS!=='undefined'?LEVELS:typeof TRACKS!=='undefined'?TRACKS:[]).map(l=>l.name)})`));
     fs.writeFileSync(path.join(plan.out, 'probe.json'), JSON.stringify({ dt, hist, errs, ...info }));
     await b.close(); return;
   }
@@ -58,7 +63,16 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
   const grab = async (extra) => {
     const [url, st] = await p.evaluate(stats => {
       const st = __ev(`{const r=__rs();const sp=speed;speed=0;frame();speed=sp;__rs(r)};${stats}`);
-      return [document.querySelector('#world').toDataURL('image/jpeg', 0.92), st];
+      let c = document.querySelector('#world');
+      const g3 = document.querySelector('#world3d');
+      if (g3) {   // 3D pages: WebGL canvas underneath, the flat canvas on top for overlays
+        const o = window.__cmp || (window.__cmp = document.createElement('canvas'));
+        o.width = c.width; o.height = c.height;
+        const x = o.getContext('2d');
+        x.drawImage(g3, 0, 0, o.width, o.height); x.drawImage(c, 0, 0, o.width, o.height);
+        c = o;
+      }
+      return [c.toDataURL('image/jpeg', 0.92), st];
     }, STATS);
     fs.writeFileSync(path.join(plan.out, `f${String(n).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
     frames.push({ ...st, ...extra }); n++;

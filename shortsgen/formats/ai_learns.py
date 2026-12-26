@@ -4,16 +4,19 @@ each generation; nothing pretrained). One simulation runs unchanged in headless 
 (`shortsgen/aisim/capture.js`, Math.random seeded so a run is repeatable, the canvas sized for a
 Short and its `evolve` hooked so we know when a generation ends).
 
-One continuous run, no cuts (owner, 12-24): every generation from 1 to the end plays in order.
-Between important generations the video flies through at hundreds of times real speed; it eases
-down to 3x real speed (or just enough faster that one lasts at most ~6 s) for the generations that matter (generation 1, the first success, 20
-successes, mastering level 1, the first try at a harder level, mastering that) and a stamp pops
-the moment the milestone happens. Live generation counter, speed tag, success/fail counters and
-a per-generation chart. Icons, never emoji (owner, 12-24): Tabler icons via `shortsgen.icons`.
+One level per Short (owner, 12-26), one continuous run, no cuts (owner, 12-24): every generation
+from 1 to the end plays in order. Between important generations the video flies through at hundreds
+of times real speed; it slows to 3x real speed (or just enough faster that one lasts at most ~6 s)
+for the generations that matter (generation 1, the first success, 20 successes, mastered = the
+page's own CF.adv successes, a new record after that) and a stamp pops the moment it happens.
 
-`sim` picks the simulation (SIMS below). Each training run is probed first; of `tries` seeds and
-every harder level, the most dramatic story is kept (the harder level's first try fails, then it
-is mastered; later levels score higher).
+Clean, full-screen look (owner's reference, 12-26): the simulation fills the screen (rendered at
+1080x1500, its bottom row stretched under YouTube's caption area); on top only "Generation N",
+one "ok / pop" pill and the question "Can my AI learn to ...?". Icons, never emoji.
+
+`sim` picks the simulation (SIMS below; each fixes its level). `tries` seeds are probed and the best
+story is kept (everyone fails at first, then a real journey to mastery). 3D pages (three.js) render
+with software WebGL: 0.5-1 s per frame.
 
 The simulation repo is private and this repo is public: never copy its code or frames into this
 repo. It must be cloned at `sims_root` (default /home/user/ai-simulations)."""
@@ -37,32 +40,42 @@ FPS = 60
 CAPTURE = os.path.join(os.path.dirname(__file__), "..", "aisim", "capture.js")
 SLOW_X = 3               # milestones play at 3x real time (the pages' default speed)
 GREEN, FIRE, GOLD, BLUE = (0.35, 0.9, 0.45), (1, 0.55, 0.2), (1, 0.84, 0.3), (0.6, 0.85, 1)
-TOP, BOTTOM = 650, 1500  # the simulation picture fills this band (YouTube covers below 1500)
-BAND = (0.055, 0.075, 0.13)
+BOTTOM = 1500            # the simulation picture fills 0..1500 (YouTube covers below); its bottom row is stretched below
+INK, GOOD, BADC, BLUEC = (0.08, 0.09, 0.13), (0.1, 0.55, 0.25), (0.85, 0.3, 0.15), (0.2, 0.45, 0.9)
 
 # per simulation: wording, icon (Tabler outline), how many generations to probe
+# per simulation: wording, the one level it plays (0-based; owner 12-26: one level per Short, chosen
+# from a survey of how long each level takes to master: not instant, not endless), how many
+# generations to probe. The wording fits that level; give a new level its own entry.
+_D = dict(probe=260)
 SIMS = {
-    "rocket-landing": dict(title="AI learns to land a rocket", icon="rocket", one="rocket", many="rockets",
-                           verb="fly", win="land", wins="landings", ok="landed", bad="crashed", probe=700,
-                           first_stamp="FIRST LANDING!", tries="landing attempts"),
-    "ski-jumping": dict(title="AI learns to ski jump", icon="ski-jumping", one="jumper", many="jumpers",
-                        verb="jump", win="land past the K-line", wins="clean jumps", ok="past K", bad="short / fell",
-                        probe=260, first_stamp="FIRST CLEAN JUMP!", tries="jumps"),
-    "mountain-bike": dict(title="AI learns to ride a mountain bike", icon="bike", one="rider", many="riders",
-                          verb="ride", win="reach the finish", wins="finishes", ok="finished", bad="crashed / stuck",
-                          probe=200, first_stamp="FIRST FINISH!", tries="rides"),
-    "skateboard-halfpipe": dict(title="AI learns to skateboard", icon="skateboarding", one="skater", many="skaters",
-                                verb="skate", win="pull it off", wins="clean runs", ok="made it", bad="failed",
-                                probe=200, first_stamp="FIRST CLEAN RUN!", tries="runs"),
-    "plane-landing": dict(title="AI learns to land a plane", icon="plane-arrival", one="plane", many="planes",
-                          verb="fly", win="land", wins="landings", ok="landed", bad="crashed",
-                          probe=260, first_stamp="FIRST LANDING!", tries="landing attempts"),
-    "pole-vault": dict(title="AI learns to pole vault", icon="run", one="vaulter", many="vaulters",
-                       verb="vault", win="clear the bar", wins="clears", ok="cleared", bad="missed",
-                       probe=200, first_stamp="FIRST CLEAR!", tries="vaults"),
-    "surfing": dict(title="AI learns to surf", icon="ripple", one="surfer", many="surfers",
-                    verb="surf", win="ride it out", wins="clean rides", ok="made it", bad="wiped out",
-                    probe=200, first_stamp="FIRST CLEAN RIDE!", tries="rides"),
+    "rocket-landing": dict(_D, title="AI learns to land a rocket", one="rocket", many="rockets", level=0, probe=450,
+                           ok="landed", bad="crashed", wins="landings", first_stamp="First landing!", tries="landing attempts"),
+    "ski-jumping": dict(_D, title="AI learns to ski fly", one="jumper", many="jumpers", level=5,
+                        ok="past K", bad="short / fell", wins="clean jumps", first_stamp="First clean jump!", tries="jumps"),
+    "mountain-bike": dict(_D, title="AI learns to ride downhill", one="rider", many="riders", level=5,
+                          ok="finished", bad="crashed", wins="finishes", first_stamp="First finish!", tries="rides"),
+    "skateboard-halfpipe": dict(_D, title="AI learns a frontside 180", one="skater", many="skaters", level=2,
+                                ok="landed", bad="fell", wins="clean 180s", first_stamp="First clean 180!", tries="tries"),
+    "plane-landing": dict(_D, title="AI learns to land on a hilltop", one="plane", many="planes", level=5,
+                          ok="landed", bad="crashed", wins="landings", first_stamp="First landing!", tries="landing attempts"),
+    "pole-vault": dict(_D, title="AI learns to pole vault into a headwind", one="vaulter", many="vaulters", level=3,
+                       ok="cleared", bad="missed", wins="clears", first_stamp="First clear!", tries="vaults"),
+    "surfing": dict(_D, title="AI learns to surf a big wave", one="surfer", many="surfers", level=4,
+                    ok="made it", bad="wiped out", wins="clean rides", first_stamp="First clean ride!", tries="rides"),
+    # 3D pages (three.js; software WebGL here, so ~0.5-1 s per recorded frame: 20-40 min per Short)
+    "drone": dict(_D, title="AI learns to fly a drone", one="drone", many="drones", level=0,
+                  ok="hovered", bad="crashed", wins="hovers", first_stamp="First steady hover!", tries="flights"),
+    "race-car": dict(_D, title="AI learns to drive a race car", one="car", many="cars", level=1, probe=200,
+                     ok="finished", bad="crashed", wins="finishes", first_stamp="First finish!", tries="laps"),
+    "truck-parking": dict(_D, title="AI learns to park a truck", one="truck", many="trucks", level=3,
+                          ok="parked", bad="missed", wins="parks", first_stamp="First park!", tries="parking attempts"),
+    "sailing": dict(_D, title="AI learns to sail through rocks", one="boat", many="boats", level=5, probe=200,
+                    ok="finished", bad="failed", wins="finishes", first_stamp="First finish!", tries="races"),
+    "robot-arm": dict(_D, title="AI learns to pick and place", one="arm", many="arms", level=3, probe=360,
+                      ok="placed", bad="failed", wins="placements", first_stamp="First pick and place!", tries="tries"),
+    "swimming-fish": dict(_D, title="AI learns to escape a barracuda", one="fish", many="fish", level=5, probe=220,
+                          ok="escaped", bad="caught", wins="escapes", first_stamp="First escape!", tries="swims"),
 }
 
 
@@ -76,40 +89,32 @@ def _node(plan, tmp):
     subprocess.run(["node", CAPTURE, path], check=True, env=env)
 
 
-def _milestones(hist, adv, hard):
-    """[(kind, gen, threshold)] in order; threshold = success count at which the stamp pops
-    (None = at the end of the generation). None if `hard` was never mastered."""
-    l0 = [x for x in hist if x["level"] == 0]
-    if len(l0) == len(hist):
+def _milestones(hist, adv, pop):
+    """One level only (owner, 12-26). [(kind, gen, threshold)] in order; threshold = success count
+    at which the stamp pops (None = at the end of the generation). None if never mastered."""
+    m = next((x for x in hist if x["ok"] >= adv), None)
+    if m is None or m["gen"] < 4:
         return None
-    clear = l0[-1]
     ms = [("first", 1, None)]
-    fo = next((x for x in l0 if x["ok"] >= 1), None)
-    tw = next((x for x in l0 if x["ok"] >= 20), None)
-    if fo and 1 < fo["gen"] < clear["gen"]:
+    fo = next((x for x in hist if x["ok"] >= 1), None)
+    tw = next((x for x in hist if x["ok"] >= 20), None)
+    if fo and 1 < fo["gen"] < m["gen"] - 1:
         ms.append(("first_ok", fo["gen"], 1))
-    if tw and tw["gen"] < clear["gen"] and tw["gen"] > ms[-1][1] + 2 and adv > 22:
+    if tw and adv > 24 and ms[-1][1] + 2 < tw["gen"] < m["gen"] - 2:
         ms.append(("twenty", tw["gen"], 20))
-    ms.append(("clear", clear["gen"], adv))
-    hl = [x for x in hist if x["level"] == hard]
-    if not hl:
-        return None
-    if any(x["level"] > hard for x in hist):
-        hc = hl[-1]
-    else:
-        hc = max(hl, key=lambda x: x["ok"])
-        if hc["ok"] < adv:
-            return None
-    if hc["gen"] == hl[0]["gen"]:
-        return None
-    ms += [("hard_first", hl[0]["gen"], None), ("hard_clear", hc["gen"], min(adv, hc["ok"]))]
+    ms.append(("mastered", m["gen"], adv))
+    after = [x for x in hist if x["gen"] > m["gen"] + 2]
+    if after:
+        rec = max(after, key=lambda x: x["ok"])
+        if rec["ok"] >= adv + max(5, 0.12 * pop):
+            ms.append(("record", rec["gen"], rec["ok"]))
     return ms
 
 
 def _score(ms, hist, pop):
-    d = {k: hist[g - 1] for k, g, _ in ms}
-    return (pop - d["hard_first"]["ok"]) * 1.2 + d["hard_clear"]["ok"] + len(ms) * 6 \
-        + 12 * d["hard_first"]["level"] - max(0, d["hard_clear"]["gen"] - 600) * 0.1
+    """Prefer: everyone fails at first, a real journey to mastery (not instant, not endless), more beats."""
+    g_m = dict((k, g) for k, g, _ in ms)["mastered"]
+    return len(ms) * 6 - hist[0]["ok"] * 2 + min(g_m, 120) * 0.08 - max(0, g_m - 300) * 0.1
 
 
 def _schedule(ms, hist, slow, fast_s=9.0, r=0.12, cap_s=6.0):
@@ -132,28 +137,29 @@ def _schedule(ms, hist, slow, fast_s=9.0, r=0.12, cap_s=6.0):
     return K, mk
 
 
-def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulations", tries=4, fast_s=9.0, **_):
+def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulations", tries=3, fast_s=9.0,
+         level=None, **_):
     cfg = SIMS[sim]
     seed = int(seed)
     rng = random.Random(seed)
     tmp = tempfile.mkdtemp(prefix="ai_learns_")
     try:
+        lvl = int(cfg["level"] if level is None else level)
         best = None
         for k in range(int(tries)):
             base = {"sim": sim, "root": sims_root, "seed": seed * 7919 + 1 + 104729 * k,
-                    "width": W, "height": BOTTOM - TOP}
-            _node({**base, "probe": int(cfg["probe"]), "out": os.path.join(tmp, f"probe{k}")}, tmp)
+                    "width": W, "height": BOTTOM, "level": lvl}
+            _node({**base, "probe": int(cfg["probe"]), "extra": 40, "out": os.path.join(tmp, f"probe{k}")}, tmp)
             pr = json.load(open(os.path.join(tmp, f"probe{k}", "probe.json")))
-            hist, adv = pr["hist"], pr["adv"] or 40
-            for lvl in range(1, len(pr["levels"])):
-                ms = _milestones(hist, adv, lvl)
-                if ms is None:
-                    continue
-                sc = _score(ms, hist, hist[0]["pop"])
-                if best is None or sc > best[0]:
-                    best = (sc, base, ms, pr)
+            hist, adv = pr["hist"], pr["adv"] or 20
+            ms = _milestones(hist, adv, hist[0]["pop"])
+            if ms is None:
+                continue
+            sc = _score(ms, hist, hist[0]["pop"])
+            if best is None or sc > best[0]:
+                best = (sc, base, ms, pr)
         if best is None:
-            raise SystemExit(f"{sim}: no run mastered a harder level within {cfg['probe']} generations")
+            raise SystemExit(f"{sim} level {lvl}: no run mastered it within {cfg['probe']} generations")
         _, base, ms, pr = best
         slow = SLOW_X / (pr["dt"] * 60)
         K, mk = _schedule(ms, pr["hist"], slow, float(fast_s))
@@ -167,14 +173,19 @@ def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulati
                  if (a["ok"], a["bad"], a["level"]) != (b["ok"], b["bad"], b["level"])]
         if drift:
             raise SystemExit(f"{sim}: recording drifted from the probe at {len(drift)} generations, first {drift[:3]}")
-        return _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng)
+        return _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng, lvl)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _pill(ctx, cx, cy, w, h, alpha=0.55):
+def _pill(ctx, cx, cy, w, h, col=(1, 1, 1), alpha=0.94):
+    """White rounded pill with a soft shadow (readable over any simulation picture)."""
+    for k, a in ((10, 0.05), (6, 0.07), (3, 0.09)):
+        rrect(ctx, cx - w / 2 - k / 2, cy - h / 2 - k / 2 + 5, w + k, h + k, (h + k) / 2)
+        ctx.set_source_rgba(0, 0, 0, a * alpha)
+        ctx.fill()
     rrect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2)
-    ctx.set_source_rgba(0.03, 0.05, 0.1, alpha)
+    ctx.set_source_rgba(*col, alpha)
     ctx.fill()
 
 
@@ -184,38 +195,38 @@ def _text_w(ctx, s, size, bold=True):
     return ctx.text_extents(s).x_advance
 
 
-def _icon_text(ctx, name, s, cx, y, size, col=(1, 1, 1), icol=None, style="filled", bold=True, max_w=980):
-    """Icon then text, centred together on cx (y = text baseline); shrinks to fit max_w."""
+def _pill_text(ctx, s, cx, cy, size, col=INK, bold=True, pad=46, min_w=0, icon_name=None, icol=None):
+    """Text centred in a white pill whose centre is (cx, cy)."""
     tw = _text_w(ctx, s, size, bold)
-    k = min(1, max_w / (size * 1.05 + 16 + tw))
-    size *= k
-    tw *= k
-    px = size * 1.05
-    x0 = cx - (px + 16 + tw) / 2
-    icon(ctx, name, x0 + px / 2, y - size * 0.36, px, icol or col, style)
-    text(ctx, s, x0 + px + 16, y, size, font=FONT, col=col, align="left", bold=bold, max_w=4000)
+    px = size * 1.05 if icon_name else 0
+    gap = 14 if icon_name else 0
+    w = max(min_w, min(1000, tw + px + gap + 2 * pad))
+    k = min(1, (w - 2 * pad) / (tw + px + gap))
+    size, tw, px = size * k, tw * k, px * k
+    _pill(ctx, cx, cy, w, size * 1.75)
+    x0 = cx - (tw + px + gap) / 2
+    base = cy + size * 0.36
+    if icon_name:
+        icon(ctx, icon_name, x0 + px / 2, cy, px, icol or col)
+    text(ctx, s, x0 + px + gap, base, size, font=FONT, col=col, align="left", bold=bold, max_w=4000)
 
 
-def _caption(ctx, s, y, alpha=1.0, col=(1, 1, 1), name=None, icol=None):
-    w = min(1010, 60 + _text_w(ctx, s, 40) + (56 if name else 0))
-    _pill(ctx, W / 2, y - 14, w, 66, 0.62 * alpha)
-    if name:
-        _icon_text(ctx, name, s, W / 2, y, 40, col=col, icol=icol)
-    else:
-        text(ctx, s, W / 2, y, 40, font=FONT, col=col, max_w=960)
+def _big(ctx, s, cx, y, size):
+    """Big white heading with a dark outline, readable over sky, sea or ground."""
+    text(ctx, s, cx, y, size, font=FONT, col=(1, 1, 1), outline=size * 0.09, outline_col=(0.06, 0.08, 0.13))
 
 
-def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng):
+def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng, lvl):
     hist, dt, levels = pr["hist"], pr["dt"], pr["levels"]
     pop = hist[0]["pop"]
     mkind = {g: (k, thr) for k, g, thr in ms}
-    hard_lvl = hist[ms[-1][1] - 1]["level"]
     G = ms[-1][1]
-    END = 210
+    END = 200
     n_run = len(frames)
     total = n_run + END
     dur = total / FPS
     is_slow = [st["gen"] in mk and st["K"] <= mk[st["gen"]] * 1.01 for st in frames]
+    question = "Can my AI learn to " + cfg["title"].split(" learns to ", 1)[1] + "?"
 
     pop_at = {}                                # frame where each milestone's stamp pops
     for i, st in enumerate(frames):
@@ -228,12 +239,6 @@ def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng):
         if g not in pop_at:
             pop_at[g] = next(i for i, st in enumerate(frames) if st["gen"] == g and st.get("hold") == 0)
     stamps = sorted((i, g) for g, i in pop_at.items())
-
-    pre = {"first": f"Random brains. Nobody told them how to {cfg['verb']}.",
-           "first_ok": f"Will a single {cfg['one']} {cfg['win']}?",
-           "twenty": f"Can 20 of them {cfg['win']}?",
-           "clear": "Mastering this unlocks the next level...",
-           "hard_clear": "Can it master this level too?"}
 
     # sound: original bed, a mallet note per success while slow, ticks while fast, a soft thud
     # per failure, a chime when a stamp pops
@@ -254,142 +259,77 @@ def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng):
             last_tick = i
         prev = st
     for i, g in stamps:
-        mix.add(i / FPS, sound.buzz(0.12) if mkind[g][0] in ("first", "hard_first") else sound.win(0.33))
+        mix.add(i / FPS, sound.buzz(0.12) if mkind[g][0] == "first" else sound.win(0.33))
     mix.add(n_run / FPS, sound.whoosh(0.6, 0.25, seed))
     wav = out_path + ".wav"
     mix.write(wav)
 
     first = Image.open(os.path.join(cap, "f00000.jpg")).convert("RGB")
     fh = first.size[1]
-    bot_col = tuple((np.asarray(first, dtype=np.float32)[-6:] / 255).mean(axis=(0, 1)))
-    ok_by_gen = [x["ok"] for x in hist[:G]]
 
     vid = Video(out_path, wav, fps=FPS)
     ctx = vid.ctx
     surf = None
-    level_seen, toast = frames[0]["level"], None
+    bot = None
     for i in range(total):
         f = min(i, n_run - 1)
         st = frames[f]
         g = st["gen"]
         if i < n_run or surf is None:
-            surf = pil_to_surface(Image.open(os.path.join(cap, f"f{f:05d}.jpg")))
-        gr = cairo.LinearGradient(0, 0, 0, TOP)
-        gr.add_color_stop_rgb(0, *BAND)
-        gr.add_color_stop_rgb(1, BAND[0] * 1.5, BAND[1] * 1.5, BAND[2] * 1.5)
-        ctx.set_source(gr)
-        ctx.rectangle(0, 0, W, TOP + 2)
-        ctx.fill()
-        ctx.set_source_rgb(*bot_col)
-        ctx.rectangle(0, TOP + fh - 2, W, H)
-        ctx.fill()
-        ctx.set_source_surface(surf, 0, TOP)
+            im = Image.open(os.path.join(cap, f"f{f:05d}.jpg")).convert("RGB")
+            surf = pil_to_surface(im)
+            # below the picture (YouTube's caption area): its bottom row, stretched down
+            bot = pil_to_surface(im.crop((0, fh - 2, W, fh)).resize((W, H - fh + 4)))
+        ctx.set_source_surface(bot, 0, fh - 2)
+        ctx.paint()
+        ctx.set_source_surface(surf, 0, 0)
         ctx.paint()
 
-        _icon_text(ctx, cfg["icon"], cfg["title"], W / 2, 205, 62, style="outline", max_w=960)
-        text(ctx, "nothing pretrained · it learns by trial and error", W / 2, 258, 32, font=FONT,
-             bold=False, col=(0.72, 0.78, 0.9))
-
         if i < n_run:
+            _big(ctx, f"Generation {g:,}", W / 2, 300, 96)
+            _pill_text(ctx, f"{st['ok']} / {pop} {cfg['ok']}", W / 2, 378, 44, min_w=420)
+            _pill_text(ctx, question, W / 2, 470, 42, bold=True)
+            # milestone stamp, the moment it happens
             slow_now = is_slow[f]
-            text(ctx, f"GENERATION {g:,}", W / 2, 372, 76, font=FONT)
-            xs = st["K"] * dt * 60
-            spd = f"{xs:,.0f}x speed"
-            _icon_text(ctx, "player-play" if slow_now else "player-track-next", spd, W / 2, 428, 30,
-                       col=(0.85, 0.88, 0.95) if slow_now else BLUE, bold=False)
-            for cx, name, col, v, word in ((W / 2 - 215, "circle-check", GREEN, st["ok"], cfg["ok"]),
-                                           (W / 2 + 215, "circle-x", FIRE, st["bad"], cfg["bad"])):
-                _pill(ctx, cx, 500, 400, 76, 0.9)
-                icon(ctx, name, cx - 158, 500, 48, col)
-                text(ctx, f"{v}", cx - 120, 517, 48, font=FONT, align="left")
-                text(ctx, word, cx - 50, 513, 30, font=FONT, bold=False, align="left",
-                     col=(0.8, 0.84, 0.92), max_w=240)
-            # chart: successes per generation so far
-            x0, x1, yb, hh = 110, 970, 622, 54
-            ctx.set_source_rgba(1, 1, 1, 0.06)
-            ctx.rectangle(x0, yb - hh, x1 - x0, hh)
-            ctx.fill()
-            bw = (x1 - x0) / G
-            ctx.set_source_rgba(*GREEN, 0.95)
-            for gi in range(min(g - (0 if st.get("hold") is not None else 1), G)):
-                v = ok_by_gen[gi] / pop
-                if v > 0:
-                    ctx.rectangle(x0 + gi * bw, yb - v * hh, max(1.2, bw), v * hh)
-            ctx.fill()
-            # caption while a milestone generation plays (never gives the result away)
-            kind = mkind.get(g, (None,))[0] if slow_now else None
-            if kind == "hard_first":
-                _caption(ctx, f"Harder: level {hard_lvl + 1}, {levels[hard_lvl]}", 712, col=GOLD,
-                         name="arrow-big-up", icol=GOLD)
-            elif kind and (f < pop_at[g] or kind == "first"):
-                _caption(ctx, pre[kind], 712)
-            # level change while flying through
-            if st["level"] != level_seen:
-                level_seen = st["level"]
-                if not (slow_now and kind == "hard_first"):
-                    toast = (i, st["level"])
-            if toast and i - toast[0] < 90 and not kind:
-                a = min(1, (i - toast[0]) / 8, (90 - (i - toast[0])) / 12)
-                if a > 0:
-                    ctx.push_group()
-                    _caption(ctx, f"Level {toast[1] + 1} unlocked: {levels[toast[1]]}", 712, col=GOLD,
-                             name="arrow-big-up", icol=GOLD)
-                    ctx.pop_group_to_source()
-                    ctx.paint_with_alpha(a)
-            # milestone stamp
             if g in pop_at and f >= pop_at[g] and slow_now:
                 k2 = pop_scale((f - pop_at[g]) / FPS, 0.3)
                 if k2 > 0.03:
                     kind = mkind[g][0]
-                    good = kind not in ("first", "hard_first")
-                    label = {"first": "Every single one failed" if st["ok"] == 0 else f"Only {st['ok']} by luck",
-                             "first_ok": cfg["first_stamp"], "twenty": f"20 {cfg['wins'].upper()}!",
-                             "clear": "LEVEL 1 MASTERED!",
-                             "hard_first": "Back to failing" if st["ok"] <= pop * 0.15 else f"Only {st['ok']} on the first try",
-                             "hard_clear": f"LEVEL {hard_lvl + 1} MASTERED!"}[kind]
+                    good = kind != "first"
+                    label = {"first": f"All {pop} {cfg['bad'].split(' /')[0]}" if st["ok"] == 0 else f"Only {st['ok']} by luck",
+                             "first_ok": cfg["first_stamp"].capitalize(), "twenty": f"20 {cfg['wins']}!",
+                             "mastered": "It learned!", "record": "New record!"}[kind]
                     ctx.save()
-                    ctx.translate(W / 2, 930)
+                    ctx.translate(W / 2, 600)
                     ctx.scale(k2, k2)
-                    _pill(ctx, 0, -10, 900, 180, 0.78)
-                    _icon_text(ctx, "trophy" if good else "circle-x", label, 0, -14, 62,
-                               col=GOLD if good else (1, 0.62, 0.48), icol=GOLD if good else FIRE, max_w=840)
-                    text(ctx, f"{st['ok']} of {pop} {cfg['ok']}", 0, 54, 42, font=FONT, bold=False, col=(0.85, 0.9, 1))
+                    _pill_text(ctx, label, 0, 0, 58, col=GOOD if good else BADC,
+                               icon_name="trophy" if good else "circle-x", icol=GOLD if good else BADC)
                     ctx.restore()
         else:
             lt = i - n_run
             a = ease(lt / 20)
-            ctx.set_source_rgba(0.02, 0.03, 0.08, 0.8 * a)
-            ctx.rectangle(0, 300, W, H)
+            ctx.set_source_rgba(0.02, 0.03, 0.08, 0.55 * a)
+            ctx.rectangle(0, 0, W, H)
             ctx.fill()
-            for dt_s, y, lines in ((0, 560, [(f"{G:,} generations", 92, GOLD, True),
-                                             (f"{pop * G:,} {cfg['tries']}", 50, (1, 1, 1), False)]),
-                                   (0.6, 860, [("Nobody told it how.", 62, (1, 1, 1), True),
-                                               ("It learned from a score alone.", 48, (0.85, 0.9, 1), False)])):
+            best = max(x["ok"] for x in hist[:G])
+            for dt_s, y, fn in ((0.0, 560, lambda: _big(ctx, f"Generation 1: {hist[0]['ok']} {cfg['ok']}", 0, 0, 74)),
+                                (0.35, 680, lambda: _big(ctx, f"Generation {G}: {best} {cfg['ok']}", 0, 0, 74)),
+                                (0.9, 860, lambda: _pill_text(ctx, "What should my AI learn next?", 0, 0, 48,
+                                                              icon_name="message-circle", icol=BLUEC))):
                 kk = pop_scale(lt / FPS - dt_s, 0.35)
                 if kk > 0.03:
                     ctx.save()
                     ctx.translate(W / 2, y)
                     ctx.scale(kk, kk)
-                    for j, (s2, sz, col, bold) in enumerate(lines):
-                        text(ctx, s2, 0, 0 if j == 0 else 86, sz, font=FONT, col=col, bold=bold)
+                    fn()
                     ctx.restore()
-            k5 = pop_scale(lt / FPS - 1.3, 0.35)
-            if k5 > 0.03:
-                ctx.save()
-                ctx.translate(W / 2, 1150)
-                ctx.scale(k5, k5)
-                _pill(ctx, 0, -18, 900, 120, 0.9)
-                _icon_text(ctx, "message-circle", "What should it learn next?", 0, 0, 52, icol=BLUE)
-                ctx.restore()
-                text(ctx, "comment below · follow for part 2", W / 2, 1260, 36, font=FONT, bold=False,
-                     col=(0.8, 0.85, 0.95))
         vid.emit()
     vid.close()
     os.remove(wav)
     return {
         "length_s": round(dur, 2),
-        "params": {"sim": sim, "gens": G, "milestones": [[k, g] for k, g, _ in ms], "hard_level": hard_lvl + 1,
-                   "hard_name": levels[hard_lvl]},
+        "params": {"sim": sim, "gens": G, "milestones": [[k, g] for k, g, _ in ms], "level": lvl + 1,
+                   "level_name": levels[lvl] if lvl < len(levels) else ""},
         "title": f"{cfg['title']}: generation 1 vs {G}",
         "tags": ["ai", "machine learning", "neural network", "neuroevolution", "simulation", "ai learns",
                  "genetic algorithm", cfg["many"]],
