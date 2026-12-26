@@ -66,7 +66,10 @@ SIMS = {
     # 3D pages (three.js; software WebGL here, so ~0.5-1 s per recorded frame: 20-40 min per Short)
     "drone": dict(_D, title="AI learns to fly a drone", one="drone", many="drones", level=0,
                   ok="hovered", bad="crashed", wins="hovers", first_stamp="First steady hover!", tries="flights"),
-    "race-car": dict(_D, title="AI learns to drive a race car", one="car", many="cars", level=1, probe=200,
+    # owner 12-26: the race car seen from the top (its follow camera, higher and almost straight down)
+    "race-car": dict(_D, title="AI learns to drive a race car", one="car", many="cars", level=1, probe=200, view="follow",
+                     patch=[["const d=glc.clientWidth<640?20:26;px=lx;py=d*.92;pz=lz+d*.5",
+                             "const d=65;px=lx;py=d;pz=lz+d*.12"]],
                      ok="finished", bad="crashed", wins="finishes", first_stamp="First finish!", tries="laps"),
     "truck-parking": dict(_D, title="AI learns to park a truck", one="truck", many="trucks", level=3,
                           ok="parked", bad="missed", wins="parks", first_stamp="First park!", tries="parking attempts"),
@@ -148,7 +151,8 @@ def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulati
         best = None
         for k in range(int(tries)):
             base = {"sim": sim, "root": sims_root, "seed": seed * 7919 + 1 + 104729 * k,
-                    "width": W, "height": BOTTOM, "level": lvl, "view": cfg.get("view")}
+                    "width": W, "height": BOTTOM, "level": lvl, "view": cfg.get("view"),
+                    "patch": cfg.get("patch")}
             _node({**base, "probe": int(cfg["probe"]), "extra": 40, "out": os.path.join(tmp, f"probe{k}")}, tmp)
             pr = json.load(open(os.path.join(tmp, f"probe{k}", "probe.json")))
             hist, adv = pr["hist"], pr["adv"] or 20

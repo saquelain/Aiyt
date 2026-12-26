@@ -20,7 +20,10 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
 (async () => {
   const plan = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const file = path.join(plan.root, plan.sim, 'index.html');
-  const html = fs.readFileSync(file, 'utf8')
+  let html = fs.readFileSync(file, 'utf8');
+  // camera tweaks, at record time only (the owner's page is never changed): [[old, new], ...]
+  for (const [a, c] of plan.patch || []) { if (!html.includes(a)) throw new Error('patch not found: ' + a); html = html.replace(a, c); }
+  html = html
     .replace('window.claude?.hot?.ready?', 'window.__ev=s=>eval(s);window.claude?.hot?.ready?')
     .replace('</head>', `<style>#world,#world3d{width:${plan.width}px!important;height:${plan.height}px!important;max-width:none!important;aspect-ratio:auto!important}</style></head>`);
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });  // WebGL for the 3D pages
@@ -44,7 +47,8 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
   const dt = await p.evaluate(() => window.__dt);
   // one level only (owner, 12-26): no auto-advance, fresh random brains on plan.level (0-based)
   await p.evaluate(l => __ev(`auto=false;S.level=${l};S.gen=0;S.hist=[];for(const k of ['streak','best','onL','succ','attempts'])if(k in S)S[k]=0;if('okH' in S)S.okH=[];spawn(Array.from({length:POP},newGenome))`), plan.level || 0);
-  if (plan.view) await p.evaluate(v => __ev(`view3=${JSON.stringify(v)}`), plan.view);   // a 3D page's other camera
+  // a 3D page's other camera (most pages call the setting view3, the race car calls it view)
+  if (plan.view) await p.evaluate(v => __ev(`if(typeof view3!=='undefined')view3=${JSON.stringify(v)};else view=${JSON.stringify(v)}`), plan.view);
   fs.mkdirSync(plan.out, { recursive: true });
 
   if (plan.probe) {   // train with the same stepAll calls as the recording, logging each generation's result
