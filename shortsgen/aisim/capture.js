@@ -44,6 +44,7 @@ const STATS = `({gen:S.gen+1,level:S.level,ok:${ARR}.filter(k=>k.ok).length,bad:
   const dt = await p.evaluate(() => window.__dt);
   // one level only (owner, 12-26): no auto-advance, fresh random brains on plan.level (0-based)
   await p.evaluate(l => __ev(`auto=false;S.level=${l};S.gen=0;S.hist=[];for(const k of ['streak','best','onL','succ','attempts'])if(k in S)S[k]=0;if('okH' in S)S.okH=[];spawn(Array.from({length:POP},newGenome))`), plan.level || 0);
+  if (plan.view) await p.evaluate(v => __ev(`view3=${JSON.stringify(v)}`), plan.view);   // a 3D page's other camera
   fs.mkdirSync(plan.out, { recursive: true });
 
   if (plan.probe) {   // train with the same stepAll calls as the recording, logging each generation's result

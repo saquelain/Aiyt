@@ -11,7 +11,7 @@ for the generations that matter (generation 1, the first success, 20 successes, 
 page's own CF.adv successes, a new record after that) and a stamp pops the moment it happens.
 
 Clean, full-screen look (owner's reference, 12-26): the simulation fills the screen (rendered at
-1080x1500, its bottom row stretched under YouTube's caption area); on top only "Generation N",
+1080x1500, a soft blurred reflection of its bottom under YouTube's caption area); on top only "Generation N",
 one "ok / pop" pill and the question "Can my AI learn to ...?". Icons, never emoji.
 
 `sim` picks the simulation (SIMS below; each fixes its level). `tries` seeds are probed and the best
@@ -29,7 +29,7 @@ import tempfile
 
 import cairo
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 from .. import sound
 from ..canvas import Video, W, H, text, pil_to_surface, pop_scale, ease, rrect
@@ -70,11 +70,11 @@ SIMS = {
                      ok="finished", bad="crashed", wins="finishes", first_stamp="First finish!", tries="laps"),
     "truck-parking": dict(_D, title="AI learns to park a truck", one="truck", many="trucks", level=3,
                           ok="parked", bad="missed", wins="parks", first_stamp="First park!", tries="parking attempts"),
-    "sailing": dict(_D, title="AI learns to sail through rocks", one="boat", many="boats", level=5, probe=200,
+    "sailing": dict(_D, title="AI learns to sail through rocks", one="boat", many="boats", level=5, probe=200, view="boat",
                     ok="finished", bad="failed", wins="finishes", first_stamp="First finish!", tries="races"),
     "robot-arm": dict(_D, title="AI learns to pick and place", one="arm", many="arms", level=3, probe=360,
                       ok="placed", bad="failed", wins="placements", first_stamp="First pick and place!", tries="tries"),
-    "swimming-fish": dict(_D, title="AI learns to escape a barracuda", one="fish", many="fish", level=5, probe=220,
+    "swimming-fish": dict(_D, title="AI learns to escape a barracuda", one="fish", many="fish", level=5, probe=220, view="fish",
                           ok="escaped", bad="caught", wins="escapes", first_stamp="First escape!", tries="swims"),
 }
 
@@ -148,7 +148,7 @@ def make(out_path, seed, sim="rocket-landing", sims_root="/home/user/ai-simulati
         best = None
         for k in range(int(tries)):
             base = {"sim": sim, "root": sims_root, "seed": seed * 7919 + 1 + 104729 * k,
-                    "width": W, "height": BOTTOM, "level": lvl}
+                    "width": W, "height": BOTTOM, "level": lvl, "view": cfg.get("view")}
             _node({**base, "probe": int(cfg["probe"]), "extra": 40, "out": os.path.join(tmp, f"probe{k}")}, tmp)
             pr = json.load(open(os.path.join(tmp, f"probe{k}", "probe.json")))
             hist, adv = pr["hist"], pr["adv"] or 20
@@ -278,8 +278,10 @@ def _compose(out_path, seed, sim, cfg, cap, frames, ms, pr, mk, rng, lvl):
         if i < n_run or surf is None:
             im = Image.open(os.path.join(cap, f"f{f:05d}.jpg")).convert("RGB")
             surf = pil_to_surface(im)
-            # below the picture (YouTube's caption area): its bottom row, stretched down
-            bot = pil_to_surface(im.crop((0, fh - 2, W, fh)).resize((W, H - fh + 4)))
+            # below the picture (YouTube's caption area): a soft, dimmed reflection of its bottom part
+            bot = pil_to_surface(ImageEnhance.Brightness(
+                im.crop((0, fh - (H - fh), W, fh)).transpose(Image.FLIP_TOP_BOTTOM).resize((W // 16, (H - fh) // 16))
+                .filter(ImageFilter.GaussianBlur(1.5)).resize((W, H - fh + 4))).enhance(0.72))
         ctx.set_source_surface(bot, 0, fh - 2)
         ctx.paint()
         ctx.set_source_surface(surf, 0, 0)
