@@ -26,11 +26,51 @@ TITLES_HI = [
 ]
 
 
+SEGS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc",
+        "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+
+
+def _seg(ctx, x, y, w, h, on, col, alpha):
+    """One seven-segment digit in the box (x, y, w, h); `on` lists the lit segments (pointed bars)."""
+    r, m = 15, h / 2
+    boxes = {"a": (0, 0, w, 0), "g": (0, m, w, m), "d": (0, h, w, h),
+             "f": (0, 0, 0, m), "b": (w, 0, w, m), "e": (0, m, 0, h), "c": (w, m, w, h)}
+    for k, (x0, y0, x1, y1) in boxes.items():
+        ux, uy = (1, 0) if y0 == y1 else (0, 1)
+        x0, y0, x1, y1 = x + x0 + ux * 3, y + y0 + uy * 3, x + x1 - ux * 3, y + y1 - uy * 3
+        ctx.new_path()
+        ctx.move_to(x0, y0)
+        ctx.line_to(x0 + ux * r + uy * r, y0 + uy * r + ux * r)
+        ctx.line_to(x1 - ux * r + uy * r, y1 - uy * r + ux * r)
+        ctx.line_to(x1, y1)
+        ctx.line_to(x1 - ux * r - uy * r, y1 - uy * r - ux * r)
+        ctx.line_to(x0 + ux * r - uy * r, y0 + uy * r - ux * r)
+        ctx.close_path()
+        ctx.set_source_rgba(*col, alpha if k in on else 0.07)
+        ctx.fill()
+
+
+def _led(ctx, val, col):
+    """look=led: a digital scoreboard panel instead of the round stopwatch face."""
+    rrect(ctx, 100, 760, 880, 480, 50)
+    ctx.set_source_rgb(0.07, 0.07, 0.1)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(*col, 0.55)
+    ctx.set_line_width(8)
+    ctx.stroke()
+    for ch, x in zip(f"{val:05.2f}".replace(".", ""), (165, 350, 595, 780)):
+        _seg(ctx, x, 875, 125, 250, SEGS[ch], col, 1)
+    rrect(ctx, 519, 1108, 32, 32, 8)
+    ctx.set_source_rgb(*col)
+    ctx.fill()
+
+
 def make(out, seed=1, **opts):
     rng = random.Random(seed)
     lang = opts.get("lang", "en")
     S = STR[lang]
     fps = 30
+    look = opts.get("look", "watch")            # watch = round stopwatch, led = digital panel (added 12-27)
     speed = float(opts.get("speed", 1.35))      # timer seconds per real second
     run = float(opts.get("run", 8.0))           # real seconds of counting
     down = str(opts.get("down", "0")) not in ("0", "", "false")
@@ -87,19 +127,22 @@ def make(out, seed=1, **opts):
             text(ctx, S["follow"], W / 2, 625, 46, col=(0.85, 0.85, 0.9), outline=4)
         # stopwatch face
         cx, cy, R = W / 2, 1030, 330
-        ctx.new_path()
-        ctx.arc(cx, cy, R, 0, 2 * math.pi)
-        ctx.set_source_rgba(1, 1, 1, 0.06)
-        ctx.fill()
-        frac = (val % 1.0)
-        ctx.new_path()
-        ctx.set_line_width(26)
-        ctx.set_source_rgba(*acc, 0.9)
-        ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac)
-        ctx.stroke()
         hit = abs(val - target) < 1e-6
         col = (0.3, 1, 0.4) if hit else (1, 1, 1)
-        text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=col, outline=10, font="DejaVu Sans Mono")
+        if look == "led":
+            _led(ctx, val, col if hit else (1, 0.6, 0.12))      # amber digits, green only on the hit
+        else:
+            ctx.new_path()
+            ctx.arc(cx, cy, R, 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.06)
+            ctx.fill()
+            frac = (val % 1.0)
+            ctx.new_path()
+            ctx.set_line_width(26)
+            ctx.set_source_rgba(*acc, 0.9)
+            ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac)
+            ctx.stroke()
+            text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=col, outline=10, font="DejaVu Sans Mono")
         if t >= run:
             rrect(ctx, 90, 1375, W - 180, 120, 36)
             ctx.set_source_rgba(1, 0.25, 0.3, 0.9)
@@ -111,7 +154,7 @@ def make(out, seed=1, **opts):
     v.close()
     return {
         "length_s": round(dur, 1),
-        "params": {"target": target, "speed": speed, "run": run, "lang": lang,
+        "params": {"target": target, "speed": speed, "run": run, "lang": lang, "look": look,
                    **({"down": 1, "start": start} if down else {})},
         "title": (f"Only 1 in 1000 can stop it at {target:.2f} before zero ⏱️" if down else None) or rng.choice(TITLES_HI if lang == "hi" else TITLES).format(target=f"{target:.2f}"),
         "lang": lang,
