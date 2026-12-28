@@ -418,9 +418,9 @@ def make(out, seed=1, **opts):
         plan["samples"] = int(opts.get("samples", 16))
         with open(work + ".json", "w") as f:
             json.dump(plan, f)
-        rng = [0, len(frames) - 1] if not last else [int(v) for v in str(last).split(",")]
+        span = [0, len(frames) - 1] if not last else [int(v) for v in str(last).split(",")]
         procs = int(opts.get("procs", 2))                   # Cycles uses all cores; 2 processes overlap set-up
-        cuts = [rng[0] + (rng[1] - rng[0] + 1) * k // procs for k in range(procs + 1)]
+        cuts = [span[0] + (span[1] - span[0] + 1) * k // procs for k in range(procs + 1)]
         ps = [subprocess.Popen([BPY, os.path.join(STAGE, "blender_render.py"), work + ".json", work,
                                 str(cuts[k]), str(cuts[k + 1] - 1)], cwd=STAGE, stdout=subprocess.DEVNULL)
               for k in range(procs) if cuts[k + 1] > cuts[k]]
