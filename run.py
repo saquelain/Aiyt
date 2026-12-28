@@ -193,7 +193,7 @@ def cmd_plan(a):
     print("bandit suggests:", " ".join(pick))
     mix = st.get("daily_mix")
     if mix:
-        print(f"owner's daily mix ({sum(m['count'] for m in mix)} uploads; this is what the batch makes):")
+        print(f"daily mix ({sum(m['count'] for m in mix)} uploads; this is what the batch makes):")
         for m in mix:
             print(f"  {m['count']} x {m['format']:12} {m.get('what', '')}")
         print("publish times (UTC):", ", ".join(st.get("publish_times_utc", [])))

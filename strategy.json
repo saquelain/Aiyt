@@ -1,18 +1,19 @@
 {
-  "slots_per_day": 13,
+  "slots_per_day": 10,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
     "delulu",
     "stop_slots",
-    "web_makeover"
+    "web_makeover",
+    "bounce_song"
   ],
-  "daily_mix_note": "The owner's daily plan: the batch uploads exactly these counts (total = slots_per_day). Edit the counts here to change the mix; publish_times_utc are the default slots, one per upload.",
+  "daily_mix_note": "Claude runs this plan (the owner handed over the decisions on 12-28: act, don't suggest). Counts total slots_per_day; publish_times_utc are the slots. Change it when the data says so and log what and why in LEARNINGS.md.",
   "daily_mix": [
     {
       "format": "stop_timer",
-      "count": 3,
-      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best)"
+      "count": 2,
+      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led) and the language"
     },
     {
       "format": "stop_levels",
@@ -20,44 +21,34 @@
       "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets)"
     },
     {
-      "format": "rps_battle",
+      "format": "rps_underdog",
       "count": 1,
-      "what": "Satisfying: Rock Paper Scissors battle, straight-line motion with exact elastic bounces (walls and pieces), a touch converts the loser (owner-approved 12-16; no chasing, no wandering; new seed each, background rotates with the seed; 'pick one' hook)"
+      "what": "1 piece vs 44 (built from outside research; approved 12-28). Rotate `under`. Every third day use rps_battle here instead"
+    },
+    {
+      "format": "marble_music",
+      "count": 1,
+      "what": "3D marble music, public-domain melodies (approved 12-28). 8-15 min to render: start it first. New seed and songs each day"
     },
     {
       "format": "flag_battle",
       "count": 1,
-      "what": "Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇'"
-    },
-    {
-      "format": "zombie_outbreak",
-      "count": 1,
-      "what": "Satisfying: Zombie Outbreak, 1 zombie vs 33 people, straight-line elastic physics, a bite infects 35% of the time, live timer, 'guess the time' hook (owner-approved 12-22). New seed each; vary `people` (28-40) and `target` seconds a little; title '1 zombie vs N people 🧟 how long until everyone is infected? Guess 👇'"
-    },
-    {
-      "format": "color_war",
-      "count": 1,
-      "what": "Satisfying: Colour Battle tiles (owner 12-16: the battles looked too alike, so cut to 1; vary seed, speed, balls per colour and length)"
+      "what": "Battle slot: rotate flag_battle, zombie_outbreak, color_war day by day. Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇' Zombie: vary `people` (28-40) and `target`"
     },
     {
       "format": "ring_escape",
       "count": 1,
-      "what": "Satisfying: Ring Escape, alternate 1 ball and the 4-ball colour race"
-    },
-    {
-      "format": "bounce_fill",
-      "count": 1,
-      "what": "Satisfying: ball grows every bounce until the circle is full ('It grows every time it bounces' title)"
+      "what": "Physics slot: alternate ring_escape (1 ball / 4-ball race) and bounce_fill day by day"
     },
     {
       "format": "ai_learns",
       "count": 1,
-      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken."
+      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, fill the slot with the battle or physics format that isn't used that day; never leave it empty."
     },
     {
       "format": "new",
       "count": 1,
-      "what": "Something new each day: a new format or a big variation (hook, title, length, language)"
+      "what": "Something new each day: a new format or a big variation. Research the winners first (LEARNINGS.md Rule 49)"
     }
   ],
   "publish_times_utc": [
@@ -66,9 +57,6 @@
     "13:30",
     "15:30",
     "17:30",
-    "19:30",
-    "21:30",
-    "23:30",
     "01:30",
     "03:30",
     "06:00",
