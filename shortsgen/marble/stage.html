@@ -1,0 +1,168 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{"imports": {"three": "/node_modules/three/build/three.module.js",
+             "three/addons/": "/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<script type="module">
+// marble_music stage: a glass marble falls in front of a coloured wall and strikes glowing glass tubes
+// mounted on pegs. Everything is driven by window.PLAN (made by shortsgen/formats/marble_music.py);
+// window.renderFrame(i) draws frame i deterministically (no clocks, no randomness here).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const P = window.PLAN;
+const W = P.width, H = P.height;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = P.exposure;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = P.env;
+scene.background = new THREE.Color(P.wall);
+
+// wall: a big plane at z=0, slightly rough, with an optional soft tile grid
+const wallTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = P.wall; g.fillRect(0, 0, 512, 512);
+  if (P.tiles) {
+    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, 509, 509);
+  }
+  // fine plaster grain
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 9000; k++) {
+    g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${0.025 * rnd()})`;
+    g.fillRect(rnd() * 512, rnd() * 512, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 400);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 400),
+  new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.92, metalness: 0 }));
+wall.position.set(0, -170, 0);
+wall.receiveShadow = true;
+scene.add(wall);
+
+// light: key from the upper left front (shadows fall down-right onto the wall), a soft fill
+const key = new THREE.DirectionalLight(0xffffff, P.key);
+key.castShadow = true;
+key.shadow.mapSize.set(3072, 3072);
+key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+key.shadow.camera.top = 16; key.shadow.camera.bottom = -16;
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 40;
+key.shadow.radius = 6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key); scene.add(key.target);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, P.fill));
+
+// tubes: glossy coloured glass cylinders along each bounce bar, on two metal pegs into the wall
+const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 1.0, roughness: 0.28 });
+const pegGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 12);
+const capGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20);
+const tubes = [];
+for (const b of P.bars) {
+  const col = new THREE.Color(b.color);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: col, emissive: col, emissiveIntensity: P.idle, roughness: 0.12, metalness: 0.0,
+    clearcoat: 1.0, clearcoatRoughness: 0.05, transparent: true, opacity: 0.94,
+  });
+  const g = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, b.len, 32, 1, false), mat);
+  tube.rotation.z = Math.PI / 2;            // lie along local x
+  tube.castShadow = true;
+  g.add(tube);
+  // darker rim rings at both ends, like real chimes
+  const rimMat = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.35), roughness: 0.35, metalness: 0.4 });
+  for (const sx of [-1, 1]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(b.r * 0.98, b.r * 0.12, 10, 32), rimMat);
+    rim.rotation.y = Math.PI / 2; rim.position.x = sx * b.len / 2;
+    rim.castShadow = true; g.add(rim);
+  }
+  for (const sx of [-0.3, 0.3]) {
+    const peg = new THREE.Mesh(pegGeo, steel);
+    peg.rotation.x = Math.PI / 2;
+    peg.scale.y = b.z; peg.position.set(sx * b.len, 0, -b.z / 2);
+    peg.castShadow = true; g.add(peg);
+    const cap = new THREE.Mesh(capGeo, steel);
+    cap.rotation.x = Math.PI / 2; cap.position.set(sx * b.len, 0, -b.z + 0.025);
+    g.add(cap);
+  }
+  g.position.set(b.x, b.y, b.z);
+  g.rotation.z = b.angle;
+  scene.add(g);
+  tubes.push({ g, mat, b });
+}
+
+// marble: clear-coated glass with a coloured swirl texture, rolling as it flies
+const swirl = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = P.marble[0]; g.fillRect(0, 0, 512, 256);
+  for (let k = 0; k < 3; k++) {
+    g.strokeStyle = P.marble[1 + (k % 2)]; g.lineWidth = 34 - k * 8;
+    g.beginPath();
+    for (let x = 0; x <= 512; x += 8) g.lineTo(x, 128 + Math.sin(x / 512 * Math.PI * 2 * (k + 1) + k) * (60 - k * 12));
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const marble = new THREE.Mesh(new THREE.SphereGeometry(P.r, 48, 32),
+  new THREE.MeshPhysicalMaterial({ map: swirl, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
+                                   ior: 1.5, reflectivity: 0.7 }));
+marble.castShadow = true;
+scene.add(marble);
+
+const camera = new THREE.PerspectiveCamera(P.fov, W / H, 0.1, 200);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), P.bloom[0], P.bloom[1], P.bloom[2]);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+window.renderFrame = (i) => {
+  const f = P.frames[i];               // [t, mx, my, roll, camx, camy]
+  const t = f[0];
+  marble.position.set(f[1], f[2], P.mz);
+  marble.rotation.set(0.4, 0.2, f[3]);
+  for (const tb of tubes) {
+    const age = t - tb.b.t;
+    let e = P.idle, wob = 0;
+    if (age >= 0) {
+      e = P.lit + (P.flash - P.lit) * Math.exp(-age * 7);
+      wob = Math.exp(-age * 6) * Math.sin(age * 38) * 0.035;
+    }
+    tb.mat.emissiveIntensity = e;
+    tb.g.rotation.z = tb.b.angle + wob;
+  }
+  const cx = f[4], cy = f[5];
+  camera.position.set(cx + P.cam[0], cy + P.cam[1], P.cam[2]);
+  camera.lookAt(cx, cy + P.look, 0.3);
+  key.position.set(cx - 6, cy + 9, 9);
+  key.target.position.set(cx, cy, 0);
+  composer.render();
+  return renderer.domElement.toDataURL('image/jpeg', 0.93);
+};
+window.READY = true;
+</script>
+</body>
+</html>
