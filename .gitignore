@@ -13,3 +13,6 @@ out/
 *.wav
 *.mp3
 manifest.jsonl.lock
+
+# node deps (installed at build time)
+node_modules/

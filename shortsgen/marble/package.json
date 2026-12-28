@@ -1,0 +1,6 @@
+{
+  "name": "marble-stage",
+  "private": true,
+  "description": "three.js stage for the marble_music format (rendered frame by frame in headless Chromium)",
+  "dependencies": { "three": "0.171.0" }
+}
