@@ -278,7 +278,7 @@ def make(out, seed=1, **opts):
         r2.shuffle(head)
         pool = head + pool[n_songs:]
     picks = pool[:n_songs]
-    lead, gap = 1.0, 0.55
+    lead, gap = 0.4, 0.55                         # first note after a short drop: instruments on screen from frame 1
     notes, times, song_of, ends = [], [], [], []
     t = lead
     for si, key in enumerate(picks):
