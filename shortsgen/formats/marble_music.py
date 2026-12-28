@@ -34,7 +34,8 @@ FPS = 30
 G = 18.0                        # world units (1 unit = about 100 px of the old 2D plan) per s^2
 R = 0.22                        # marble radius
 MZ = 0.62                       # the marble flies this far in front of the wall
-XLIM = 3.3
+XLIM = 2.6
+RT = 0.12                       # tube radius
 HERE = os.path.dirname(os.path.abspath(__file__))
 STAGE = os.path.join(os.path.dirname(HERE), "marble")
 
@@ -65,7 +66,7 @@ SONGS = {
 WALLS = [  # wall colour, tile grid, exposure, key light, fill
     ("#5d6196", False, 0.9, 1.7, 0.18),     # lavender plaster
     ("#3f9a94", True, 0.9, 1.6, 0.18),      # teal tiles
-    ("#24252c", False, 1.0, 1.9, 0.15),     # dark graphite
+    ("#3a4150", False, 1.0, 1.9, 0.15),     # slate (graphite read as black in Blender)
     ("#9d968c", False, 0.85, 1.6, 0.18),    # warm stone
 ]
 MARBLES = [("#f4f6ff", "#2a62ff", "#18c37e"), ("#fff4ec", "#ff3b3b", "#ffb21e"), ("#f3fbff", "#7b2cff", "#22d3ee")]
@@ -85,49 +86,130 @@ def _hsv(h, s, v):
     return colorsys.hsv_to_rgb(h % 1, s, v)
 
 
-def _plan_path(notes_t, seed, vx, k):
-    """notes_t: note times (s). Returns bounce points, outgoing velocities, normals, start velocity.
+def _plan_path(notes_t, seed, vx, k, budget=600):
+    """notes_t: note times (s). Returns bounce points, outgoing velocities, normals, start velocity and
+    the number of notes that could not be placed cleanly.
 
     Every bounce must be physically possible: the marble leaves the tube on the side it came from
-    (outgoing velocity . normal > 0, normal = change in velocity). Long notes: a real upward arc.
-    Short notes: the marble zigzags (the sideways flip makes the bounce valid while it keeps falling).
+    (outgoing velocity . normal > 0, normal = change in velocity) and the tube faces up. Long notes: a real
+    upward arc. Short notes: the marble zigzags or steps down. Each bounce must also keep clear of its own
+    tube (a grazing hit curves back into it) and of the tubes and path already placed; when no bounce at a
+    note is clear, the search goes back and changes earlier bounces (up to `budget` steps back).
     """
     rng = random.Random(seed)
-    d = rng.choice([-1, 1])
-    p = np.array([rng.uniform(-1.0, 1.0), 0.0])
-    v = np.array([d * vx * 0.5, 0.0])
-    v0 = v.copy()
-    pts, vout, nrm = [], [], []
-    tp = 0.0
-    for i, t in enumerate(notes_t):
+    d0 = rng.choice([-1, 1])
+    p0 = np.array([rng.uniform(-1.0, 1.0), 0.0])
+    v0 = np.array([d0 * vx * 0.5, 0.0])
+    N = len(notes_t)
+    grav = np.array([0, -0.5 * G])
+
+    def arc(p, v, s):
+        return p[None] + v[None] * s[:, None] + grav[None] * s[:, None] ** 2
+
+    # per placed note: (p, v_out, n, d, tube centre, tangent, arc into this note)
+    st = []
+    cand_lists = [None] * N
+    ptr = [0] * N
+    invalid = 0
+    i = 0
+    while i < N:
+        if st:
+            p_prev, v_prev, _, d, *_ = st[-1]
+            tp = notes_t[i - 1]
+        else:
+            p_prev, v_prev, d, tp = None, v0, d0, 0.0
+        t = notes_t[i]
         dt = t - tp
-        p = p + v * dt + np.array([0, -0.5 * G * dt * dt])
-        v_in = v + np.array([0, -G * dt])
-        nxt = notes_t[i + 1] - t if i + 1 < len(notes_t) else 0.7
+        if p_prev is None:
 
-        def out(dd, drop):
-            room = XLIM - 0.6 - dd * p[0]
-            sx = max(0.5, min(vx, max(0.0, room) / nxt))
-            return np.array([dd * sx, (-drop + 0.5 * G * nxt * nxt) / nxt])
+            p = p0 + v0 * t + np.array([0, -0.5 * G * t * t])
+        else:
+            p = p_prev + v_prev * dt + np.array([0, -0.5 * G * dt * dt])
+        v_in = v_prev + np.array([0, -G * dt])
+        nxt = notes_t[i + 1] - t if i + 1 < N else 0.7
 
-        def ok(vo):
-            n = vo - v_in
-            return vo @ n / (np.linalg.norm(vo) * np.linalg.norm(n) + 1e-9) > 0.3
+        if cand_lists[i] is None:
+            def out(dd, drop, f=1.0):
+                room = XLIM - 0.6 - dd * p[0]
+                sx = max(0.5, min(vx * f, max(0.0, room) / nxt))
+                return np.array([dd * sx, (-drop + 0.5 * G * nxt * nxt) / nxt])
 
-        drop = k * nxt
-        cands = [(d, drop), (-d, drop)]                     # keep going, or zigzag back
-        cands += [(dd, drop * f) for f in (0.6, 0.3, 0.0, -0.3) for dd in (d, -d)]   # bounce higher
-        for dd, dr in cands:
-            vo = out(dd, dr)
-            if ok(vo) and abs(p[0] + vo[0] * nxt) < XLIM - 0.4:
-                d = dd
-                break
+            def ok(vo):
+                n = vo - v_in
+                nn = np.linalg.norm(n) + 1e-9
+                # leaves on the side it came from, and the tube faces up (sits on its mounts the right way)
+                if not (vo @ n / (np.linalg.norm(vo) * nn) > 0.3 and n[1] / nn > 0.15):
+                    return False
+                n = n / nn
+                tg = np.array([-n[1], n[0]])
+                # the arcs into and out of this note must not dip back into this tube
+                for vv, ss in ((v_in, -np.arange(0.004, dt if st else 0.0, 1 / 400)), (vo, np.arange(0.004, nxt, 1 / 400))):
+                    if not len(ss):
+                        continue
+                    rel = arc(np.zeros(2), vv, ss) + n * (R + RT)
+                    if np.any((np.abs(rel @ n) < R + RT - 0.004) & (np.abs(rel @ tg) < 0.28 + R + 0.04)):
+                        return False
+                return True
+
+            def clear(vo):
+                """The new tube and the arc after it keep clear of the tubes and path already placed."""
+                n = vo - v_in
+                n = n / (np.linalg.norm(n) + 1e-9)
+                c = p - n * (R + RT)
+                tg = np.array([-n[1], n[0]])
+                a1, a2 = c - tg * 0.32, c + tg * 0.32
+                after = arc(p, vo, np.arange(0.004, nxt, 1 / 200))
+                for (_, _, _, _, c2, tg2, _) in st[-8:]:
+                    b1, b2 = c2 - tg2 * 0.32, c2 + tg2 * 0.32
+                    if min(_seg_pt(a1, a2, b1), _seg_pt(a1, a2, b2), _seg_pt(b1, b2, a1), _seg_pt(b1, b2, a2)) < 2 * RT + 0.08:
+                        return False
+                    rel = after - c2
+                    ax = np.clip(rel @ tg2, -0.32, 0.32)
+                    if np.any(np.linalg.norm(rel - ax[:, None] * tg2, axis=1) < R + RT + 0.05):
+                        return False
+                past = [x[6] for x in st[-12:-1] if x[6] is not None]   # the path before the previous note
+                if past:
+                    rel = np.concatenate(past) - c
+                    ax = np.clip(rel @ tg, -0.32, 0.32)
+                    if np.any(np.linalg.norm(rel - ax[:, None] * tg, axis=1) < R + RT + 0.05):
+                        return False
+                return True
+
+            drop = k * nxt
+            cands = [(d, drop, 1.0), (-d, drop, 1.0)]                       # keep going, or zigzag back
+            cands += [(dd, drop * fd, fx) for fd in (1.0, 0.6, 0.3, 0.0, -0.3) for fx in (0.7, 1.3) for dd in (d, -d)]
+            cands += [(dd, drop * fd, 1.0) for fd in (0.6, 0.3, 0.0, -0.3) for dd in (d, -d)]
+            good = []
+            for dd, dr, fx in cands:
+                vo = out(dd, dr, fx)
+                if ok(vo) and abs(p[0] + vo[0] * nxt) < XLIM - 0.4:
+                    good.append((dd, vo, clear(vo)))
+            clean = [(dd, vo) for dd, vo, c in good if c]
+            cand_lists[i] = (clean, [(dd, vo) for dd, vo, c in good], out(*cands[-1]))
+            ptr[i] = 0
+        clean, anyok, fallback = cand_lists[i]
+        if ptr[i] < len(clean):
+            dd, vo = clean[ptr[i]]
+        elif budget > 0 and i > 0:                     # nothing clear here: change an earlier bounce
+            budget -= 1
+            cand_lists[i] = None
+            st.pop()
+            i -= 1
+            ptr[i] += 1
+            continue
+        else:                                          # out of search: take the best there is
+            invalid += 1
+            dd, vo = anyok[0] if anyok else (d, fallback)
+            clean.append((dd, vo))
         n = vo - v_in
         n /= np.linalg.norm(n) + 1e-9
-        pts.append(p.copy()); vout.append(vo); nrm.append(n)
-        v = vo
-        tp = t
-    return np.array(pts), np.array(vout), np.array(nrm), v0
+        a_in = arc(p, v_in, np.arange(-dt, 0, 1 / 200)) if st else None
+        st.append((p.copy(), vo, n, dd, p - n * (R + RT), np.array([-n[1], n[0]]), a_in))
+        i += 1
+    pts = np.array([x[0] for x in st])
+    vout = np.array([x[1] for x in st])
+    nrm = np.array([x[2] for x in st])
+    return pts, vout, nrm, v0, invalid
 
 
 def _seg_pt(a, b, p):
@@ -160,6 +242,23 @@ def _clearance(times, pts, vout, v0, nrm, lens, rt):
             along = np.clip(rel @ tang[j], -lens[j] / 2, lens[j] / 2)
             worst = min(worst, float(np.linalg.norm(rel - along * tang[j])) - rt - R)
     return worst
+
+
+def _verify(times, pts, vout, v0, nrm, lens, rt, step=1 / 1000):
+    """Exact check of the final plan: the deepest the marble ever cuts into any tube (m, >0 = through it),
+    and which note's tube. The strike itself is a touch (0), so only real cuts count."""
+    c = pts - nrm * (R + rt)
+    tang = np.stack([-nrm[:, 1], nrm[:, 0]], 1)
+    worst, at = 0.0, -1
+    for t in np.arange(0, times[-1] + 0.6, step):
+        b = _pos(times, pts, vout, v0, t)
+        rel = b - c
+        ax = np.clip(np.einsum("ij,ij->i", rel, tang), -lens / 2, lens / 2)
+        d = np.linalg.norm(rel - ax[:, None] * tang, axis=1) - R - rt
+        j = int(np.argmin(d))
+        if -d[j] > worst:
+            worst, at = float(-d[j]), j
+    return worst, at
 
 
 BPY = os.environ.get("BPY", "/home/user/bvenv/bin/python")   # Python 3.11 venv with the `bpy` wheel
@@ -195,7 +294,7 @@ def make(out, seed=1, **opts):
     # tubes: lower notes are longer (like real chimes); each song gets its own colour family
     lo, hi = min(notes), max(notes)
     lens = np.array([1.25 - 0.45 * (m - lo) / max(1, hi - lo) for m in notes])
-    rt = 0.12
+    rt = RT
     hue0 = rng.random()
     cols = []
     for m, si in zip(notes, song_of):
@@ -204,26 +303,30 @@ def make(out, seed=1, **opts):
 
     def fit(sub, vx, k):
         """Plan the path, then shorten tubes the marble would pass through; (bad tubes, total cut, ...)."""
-        pts, vout, nrm, v0 = _plan_path(times, sub, vx, k)
+        pts, vout, nrm, v0, invalid = _plan_path(times, sub, vx, k)
         ln = lens0.copy()
         centres = pts - nrm * (R + rt)
         tang = np.stack([-nrm[:, 1], nrm[:, 0]], 1)
-        samp_t = np.arange(0, times[-1] + 0.6, 1 / 240)
+        samp_t = np.arange(0, times[-1] + 0.6, 1 / 1000)       # fine: at ~15 m/s, 1/240 s skips 6 cm
         samp = np.array([_pos(times, pts, vout, v0, tt) for tt in samp_t])
-        bad, cut = 0, 0.0
+        bad, cut = invalid, 0.0
+        bad += int(np.sum(nrm[:, 1] < 0.05))                # never strike a tube from below (it would hang upside down)
         for j in range(len(pts)):
             lo_t = times[j - 1] if j > 0 else 0
             hi_t = times[j + 1] if j + 1 < len(times) else 1e9
-            rel = samp[(samp_t < lo_t) | (samp_t > hi_t)] - centres[j]
-            if not len(rel):
-                continue
+            far = (samp_t < lo_t) | (samp_t > hi_t)
+            rel = samp - centres[j]
             ax = rel @ tang[j]
             off = np.linalg.norm(rel - ax[:, None] * tang[j], axis=1)
-            close = np.abs(ax[off < R + rt + 0.04])          # where the marble passes the tube's line
-            need = close.min() - np.sqrt(max(0.0, (R + rt + 0.04) ** 2)) * 0 if len(close) else None
-            if need is not None:
-                # the tube must end before the nearest crossing (minus the marble's radius)
-                L = 2 * (close.min() - (R + 0.04))
+            # away from its own notes: keep a margin; on the arcs into and out of its own note: the marble
+            # may touch the tube only at the strike itself, never cut into it (owner's check, 12-28)
+            hit = (far & (off < R + rt + 0.04)) | (~far & (off < R + rt - 0.004) & (np.abs(samp_t - times[j]) > 0.003))
+            if hit.any():
+                # the tube must end before the marble reaches it: the marble centre has to stay R + rt (+ margin)
+                # from the tube's end cap too, not only from its side (12-28: end caps were clipped)
+                marg = np.where(far[hit], 0.04, -0.004)
+                reach = np.sqrt(np.maximum(0.0, (R + rt + marg) ** 2 - off[hit] ** 2))
+                L = 2 * float(np.min(np.abs(ax[hit]) - reach))
                 if L < ln[j]:
                     cut += ln[j] - max(L, 0)
                     ln[j] = L
@@ -249,18 +352,29 @@ def make(out, seed=1, **opts):
     lens0 = lens.copy()
     best = None
     for j in range(120):
-        vx = 3.6 + 0.6 * (j % 4) + rng.uniform(-0.1, 0.1)
-        k = 4.8 + 1.0 * ((j // 4) % 4) + rng.uniform(-0.1, 0.1)
+        vx = 2.6 + 0.4 * (j % 4) + rng.uniform(-0.1, 0.1)     # a narrow, dense column that fits the view
+        k = 3.4 + 0.8 * ((j // 4) % 4) + rng.uniform(-0.1, 0.1)
         r = fit(seed * 100 + j, vx, k)
         if best is None or r[:2] < best[:2]:
             best = r
         if r[0] == 0 and r[1] < 1.0:
             break
     bad, cut, sub, vx, k, lens, (pts, vout, nrm, v0) = best
+    if not bad:
+        depth, at = _verify(times, pts, vout, v0, nrm, lens, rt)
+        if depth > 0.01:                          # cuts more than 1 cm into a tube: not clean
+            bad = 1
+            print(f"marble_music: seed {seed} attempt {attempt}: marble cuts {depth:.3f} m into tube {at}")
+    if os.environ.get("MM_DEBUG"):
+        print("attempt", attempt, "bad", bad, "cut", round(float(cut), 2))
     if bad and attempt < 6:                       # a tube would still be in the marble's way: reorder the songs
         return make(out, seed, **{**opts, "_attempt": attempt + 1})
     if bad:
         raise SystemExit(f"marble_music: no clean path for seed {seed}; try another seed")
+    if opts.get("dry"):                           # plan only: for checks
+        depth, at = _verify(times, pts, vout, v0, nrm, lens, rt)
+        return {"length_s": 0, "title": "", "params": {"attempt": attempt, "cut_in": round(depth, 4), "at": at,
+                "min_ny": round(float(nrm[:, 1].min()), 3), "notes": len(times), "shortened": round(float(cut), 2)}}
     shortened = round(float(cut), 2)
     clear = -float(bad)
     centres = pts - nrm * (R + rt)
@@ -277,7 +391,7 @@ def make(out, seed=1, **opts):
             roll -= (p[0] - prev[0]) / R
         prev = p
         cy = p[1] if cy is None else min(cy, cy + (p[1] - cy) * 0.14)
-        cx = p[0] * 0.8 if cx is None else cx + (p[0] * 0.8 - cx) * 0.08
+        cx = p[0] * 0.6 if cx is None else cx + (p[0] * 0.6 - cx) * 0.12   # the column fits the view: follow x gently
         frames.append([round(fi / FPS, 4), round(float(p[0]), 4), round(float(p[1]), 4), round(roll, 4),
                        round(float(cx), 4), round(float(cy), 4)])
     wall = WALLS[seed % len(WALLS)]
@@ -286,7 +400,7 @@ def make(out, seed=1, **opts):
         "width": int(W * scale) // 2 * 2, "height": int(H * scale) // 2 * 2,
         "wall": wall[0], "tiles": wall[1], "exposure": wall[2], "key": wall[3], "fill": wall[4],
         "marble": list(MARBLES[seed % len(MARBLES)]), "r": R, "mz": MZ,
-        "fov": 40, "cam": [2.0, 4.0, 7.8], "look": -0.9, "env": 0.45,
+        "fov": 40, "cam": [1.2, 3.4, 11.5], "look": -1.3, "env": 0.45,
         "bloom": [0.45, 0.45, 0.9], "idle": 0.0, "lit": 0.9, "flash": 3.2,
         "bars": [{"x": float(c[0]), "y": float(c[1]), "z": MZ, "angle": float(a), "len": float(l), "r": rt,
                   "color": col, "t": float(tm)} for c, a, l, col, tm in zip(centres, angles, lens, cols, times)],
