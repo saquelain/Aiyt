@@ -19,17 +19,19 @@ from .. import sound
 from ..canvas import Video, W, H, text, pop_scale, ease, rrect
 
 FPS, SUB = 60, 2
-X0, X1, Y0, Y1 = 100, 980, 470, 1430
-HIT = 58
-SIZE = 80
+X0, X1, Y0, Y1 = 64, 1016, 410, 1460
+HIT = 64
+SIZE = 86
 SPEED = 250
 BEATS = np.array([2, 0, 1])            # rock beats scissors, paper beats rock, scissors beat paper
 NAMES = ["ROCK", "PAPER", "SCISSORS"]
 PLURAL = ["rocks", "papers", "scissors"]
 COLS = [(0.62, 0.6, 0.66), (0.96, 0.96, 0.98), (0.93, 0.33, 0.45)]
 FONT = "Inter Display"
-BG = ((0.09, 0.15, 0.15), (0.05, 0.09, 0.1))
-BOARD = (0.24, 0.38, 0.34)
+BG = ((0.12, 0.19, 0.19), (0.09, 0.15, 0.15))
+BOARD = (0.33, 0.49, 0.44)
+WHITE = (1, 1, 1)
+RED = (1, 0.42, 0.4)
 GOLD = (1, 0.84, 0.3)
 
 
@@ -231,15 +233,39 @@ def make(out, seed=1, n=44, under=None, **_):
     g = cairo.LinearGradient(0, 0, 0, H)
     g.add_color_stop_rgb(0, *BG[0]); g.add_color_stop_rgb(1, *BG[1])
     c0.set_source(g); c0.paint()
-    rrect(c0, X0 - 20, Y0 - 20, X1 - X0 + 40, Y1 - Y0 + 40, 30)
-    c0.set_source_rgb(*BOARD); c0.fill_preserve()
-    c0.set_source_rgba(1, 1, 1, 0.12); c0.set_line_width(4); c0.stroke()
+    rrect(c0, X0 - 14, Y0 - 14, X1 - X0 + 28, Y1 - Y0 + 28, 22)
+    c0.set_source_rgb(*BOARD); c0.fill()
+    c0.set_source_rgba(1, 1, 1, 0.07); c0.set_line_width(2)          # a soft grid, like the big channels' boards
+    for x in range(X0 + 68, X1, 68):
+        c0.move_to(x, Y0 - 14); c0.line_to(x, Y1 + 14)
+    for y in range(Y0 + 68, Y1, 68):
+        c0.move_to(X0 - 14, y); c0.line_to(X1 + 14, y)
+    c0.stroke()
+    rrect(c0, X0 - 14, Y0 - 14, X1 - X0 + 28, Y1 - Y0 + 28, 22)
+    c0.set_source_rgba(0, 0, 0, 0.25); c0.set_line_width(6); c0.stroke()
+
+    def rich(parts, y, size):
+        """One caption line, some words coloured (e.g. "1 rock" in gold), centred."""
+        ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_font_size(size)
+        ws = [ctx.text_extents(p).x_advance for p, _ in parts]
+        k = min(1, 960 / sum(ws))
+        x = W / 2 - sum(ws) * k / 2
+        for (p, col), w in zip(parts, ws):
+            text(ctx, p, x, y, size * k, font=FONT, col=col, align="left", max_w=4000)
+            x += w * k
+
+    def piece(k, x, y, s):
+        sp = sprite(k)
+        ctx.save(); ctx.translate(x - s / 2, y - s / 2); ctx.scale(s / sp.get_width(), s / sp.get_width())
+        ctx.set_source_surface(sp, 0, 0); ctx.paint(); ctx.restore()
 
     v = Video(out, wav, FPS)
     ctx = v.ctx
     conv_at, ci = {}, 0
     low_at = {fi: k for fi, k in lows}
     banner = None
+    name_u = NAMES[under].lower()
     for fi in range(int(dur * FPS)):
         t = fi / FPS
         f = min(fi, len(frames) - 1)
@@ -248,11 +274,11 @@ def make(out, seed=1, n=44, under=None, **_):
         done = fi >= len(frames)
         while ci < len(conv) and conv[ci][0] <= t:
             conv_at[conv[ci][2]] = (conv[ci][0], conv[ci][1]); ci += 1
-        if fi in low_at and fi > FPS * 0.5:
+        if fi in low_at and fi > FPS * 2.6:
             banner = (fi, low_at[fi])
         ctx.set_source_surface(bg); ctx.paint()
 
-        # pieces (the lone underdog glows until its side has 4)
+        # pieces (the lone underdog glows softly until its side has 4); nothing is drawn over the fight
         for i in np.argsort(pos[:, 1]):
             x, y = pos[i]
             k = int(typ[i])
@@ -260,62 +286,47 @@ def make(out, seed=1, n=44, under=None, **_):
             cv = conv_at.get(i)
             if cv and t - cv[0] < 0.4:
                 age = t - cv[0]
-                e = ease(age / 0.4)
-                ctx.new_path(); ctx.arc(x, y, 20 + 44 * e, 0, 2 * math.pi)
-                ctx.set_line_width(6 * (1 - e) + 1)
-                ctx.set_source_rgba(*(GOLD if k == under else COLS[k]), 0.85 * (1 - e)); ctx.stroke()
-                s = SIZE * (1 + 0.4 * math.sin(math.pi * min(1, age / 0.28)))
+                s = SIZE * (1 + 0.35 * math.sin(math.pi * min(1, age / 0.28)))
             if i == 0 and typ[0] == under and c[under] < 4 and not done:
-                ctx.new_path(); ctx.arc(x, y, SIZE * 0.78 + 5 * math.sin(t * 8), 0, 2 * math.pi)
-                ctx.set_source_rgba(*GOLD, 0.35); ctx.fill()
-            sp = sprite(k)
-            ctx.save(); ctx.translate(x - s / 2, y - s / 2); ctx.scale(s / sp.get_width(), s / sp.get_width())
-            ctx.set_source_surface(sp, 0, 0); ctx.paint(); ctx.restore()
+                gl = cairo.RadialGradient(x, y, 0, x, y, SIZE)
+                gl.add_color_stop_rgba(0, 1, 0.95, 0.6, 0.55); gl.add_color_stop_rgba(1, 1, 0.95, 0.6, 0)
+                ctx.set_source(gl); ctx.arc(x, y, SIZE, 0, 2 * math.pi); ctx.fill()
+            piece(k, x, y, s)
 
-        # top: question, then the three counts
-        if not done:
-            if t < 3.0:
-                text(ctx, f"1 {NAMES[under]} vs {n}", W / 2, 240, 92, font=FONT, col=GOLD, outline=8, outline_col=(0, 0, 0))
-                text(ctx, f"Can one {NAMES[under].lower()} take over?", W / 2, 312, 46, font=FONT, col=(1, 1, 1))
-            else:
-                text(ctx, "Last one left wins.", W / 2, 260, 64, font=FONT, col=(1, 1, 1), outline=6, outline_col=(0, 0, 0))
-        for k in range(3):
-            cx = W / 2 + (k - 1) * 290
-            rrect(ctx, cx - 120, 360, 240, 84, 42)
-            ctx.set_source_rgba(1, 1, 1, 0.14 if k != under else 0.24); ctx.fill()
-            sp = sprite(k)
-            ctx.save(); ctx.translate(cx - 108, 368); ctx.scale(68 / sp.get_width(), 68 / sp.get_width())
-            ctx.set_source_surface(sp, 0, 0); ctx.paint(); ctx.restore()
-            text(ctx, str(int(c[k])), cx + 30, 422, 58, font=FONT, col=GOLD if k == under else (1, 1, 1))
-
-        # drama banner: "ONLY 1 SCISSORS LEFT!"
-        if banner and not done and fi - banner[0] < 80:
-            a = min(1, (fi - banner[0]) / 6, (80 - (fi - banner[0])) / 12)
-            kk = max(0.02, pop_scale((fi - banner[0]) / FPS, 0.25))
-            ctx.save(); ctx.translate(W / 2, 560); ctx.scale(kk, kk)
-            ctx.push_group()
-            rrect(ctx, -440, -62, 880, 112, 56); ctx.set_source_rgba(0.04, 0.04, 0.06, 0.86); ctx.fill()
-            name = NAMES[banner[1]]
-            text(ctx, f"ONLY 1 {name} LEFT!", 0, 20, 64, font=FONT, col=GOLD if banner[1] == under else (1, 0.45, 0.4), max_w=820)
-            ctx.pop_group_to_source(); ctx.paint_with_alpha(max(0, a)); ctx.restore()
-
+        # the one caption line at the top; drama is said here, never over the board
         if done:
+            rich([("IT STARTED WITH ", WHITE), ("ONE", GOLD)], 250, 74)
+        elif banner and fi - banner[0] < 150 and c[banner[1]] == 1:      # only while it is true
+            bk = banner[1]
+            rich([("ONLY 1 ", WHITE), (f"{NAMES[bk]} LEFT!", GOLD if bk == under else RED)], 250, 74)
+        elif t < 2.6:
+            rich([(f"1 {name_u}", GOLD), (f" vs {n}. Can it win?", WHITE)], 250, 70)
+        else:
+            rich([("Pick one. ", GOLD), ("Last one left wins.", WHITE)], 250, 70)
+        # counts: icon x number, plain
+        for k in range(3):
+            cx = W / 2 + (k - 1) * 300
+            piece(k, cx - 46, 330, 70)
+            text(ctx, f"{int(c[k])}", cx + 2, 352, 60, font=FONT, col=GOLD if k == under else WHITE, align="left")
+
+        if done:   # the fight is over: the result on the board, like the big channels
             ts = t - secs
-            ctx.set_source_rgba(0.03, 0.05, 0.06, min(0.78, ease(ts / 0.35) * 0.78))
-            ctx.rectangle(0, Y0 - 30, W, Y1 - Y0 + 60); ctx.fill()
+            rrect(ctx, X0 - 14, Y0 - 14, X1 - X0 + 28, Y1 - Y0 + 28, 22)
+            ctx.set_source_rgba(0.05, 0.09, 0.09, min(0.72, ease(ts / 0.35) * 0.72)); ctx.fill()
             kk = pop_scale(ts - 0.1, 0.35)
             if kk > 0.05:
-                text(ctx, "IT STARTED WITH ONE", W / 2, 700, 78 * kk, font=FONT, col=GOLD, outline=7, outline_col=(0, 0, 0))
-                sp = sprite(under, 320)
-                sz = 260 * kk
-                ctx.save(); ctx.translate(W / 2 - sz / 2, 760); ctx.scale(sz / sp.get_width(), sz / sp.get_width())
+                sp = sprite(under, 360)
+                sz = 300 * kk
+                ctx.save(); ctx.translate(W / 2 - sz / 2, 640); ctx.scale(sz / sp.get_width(), sz / sp.get_width())
                 ctx.set_source_surface(sp, 0, 0); ctx.paint(); ctx.restore()
-            k2 = pop_scale(ts - 0.6, 0.35)
+                text(ctx, f"{NAMES[under]} {'WIN' if under == 2 else 'WINS'}", W / 2, 1080, 110 * kk, font=FONT, col=GOLD,
+                     outline=8, outline_col=(0, 0, 0))
+            k2 = pop_scale(ts - 0.5, 0.35)
             if k2 > 0.05:
-                text(ctx, f"1 {NAMES[under].lower()} beat {n} {'pieces'}", W / 2, 1130, 58 * k2, font=FONT, col=(1, 1, 1))
-            k3 = pop_scale(ts - 1.2, 0.35)
+                text(ctx, f"1 {name_u} beat {n} pieces", W / 2, 1170, 56 * k2, font=FONT, col=WHITE)
+            k3 = pop_scale(ts - 1.1, 0.35)
             if k3 > 0.05:
-                text(ctx, "did you think it could win?", W / 2, 1250, 44 * k3, font=FONT, col=(0.8, 0.9, 0.85))
+                text(ctx, "did you think it could win?", W / 2, 1270, 42 * k3, font=FONT, col=(0.82, 0.9, 0.86), bold=False)
         v.emit()
     v.close()
     return {

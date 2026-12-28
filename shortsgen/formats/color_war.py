@@ -11,6 +11,7 @@ import cairo
 import numpy as np
 
 from .. import sound
+from . import _look as L
 from ..canvas import Video, W, H, text, pop_scale, ease
 
 FPS, SUB = 60, 4
@@ -226,29 +227,26 @@ def make(out, seed=1, **opts):
 
         # HUD: title, stacked share bar, percentages, countdown
         cnt = [int((grid == k).sum()) for k in range(4)]
+        # 12-28 look: one caption line, plain numbers under it (no share bar), like the big channels
         if not done:
-            text(ctx, "PICK A COLOUR", W / 2, 212, 70, font=FONT)
+            if t >= boost_at:
+                L.caption(ctx, [("Speed up! ", (1, 0.55, 0.35)), (f"{max(0.0, secs - t):.1f}s left", L.WHITE)])
+            else:
+                L.caption(ctx, [("Pick a colour. ", L.GOLD), ("Biggest area wins.", L.WHITE)])
         else:
             name, col = COLS[order[0]]
-            text(ctx, "IT'S A TIE!" if tie else f"{name} WINS!", W / 2, 212, 76, font=FONT,
-                 col=(1, 1, 1) if tie else col)
-        bx, bw, by, bh = 60, W - 120, 250, 30
-        x = bx
-        for k in range(4):
-            w = bw * cnt[k] / total
-            ctx.rectangle(x, by, w, bh)
-            ctx.set_source_rgb(*COLS[k][1])
-            ctx.fill()
-            x += w
+            if tie:
+                L.caption(ctx, [("It's a tie!", L.WHITE)])
+            else:
+                L.caption(ctx, [(f"{name.capitalize()} ", col), ("wins!", L.WHITE)])
         for k in range(4):
             name, col = COLS[k]
             cx = W / 2 + (k - 1.5) * 240
-            text(ctx, f"{100 * cnt[k] / total:.0f}%", cx, 345, 58, font=FONT, col=col)
-        if not done:
-            left = max(0.0, secs - t)
-            hot = t >= boost_at
-            lab = f"{left:4.1f}s" + ("  ·  SPEED UP!" if hot else "")
-            text(ctx, lab, W / 2, 425, 40, font=FONT, col=(1, 0.55, 0.35) if hot else (0.7, 0.7, 0.8))
+            ctx.new_path()
+            ctx.arc(cx - 62, 372, 17, 0, 2 * math.pi)
+            ctx.set_source_rgb(*col)
+            ctx.fill()
+            text(ctx, f"{100 * cnt[k] / total:.0f}%", cx - 34, 392, 58, font=FONT, col=(1, 1, 1), align="left")
 
         if done:
             # dim the board and show the final ranking on it

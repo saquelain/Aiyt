@@ -11,17 +11,24 @@ import numpy as np
 from .. import sound
 from ..canvas import Video, W, H, text, emoji, pop_scale, ease
 from . import _battle as B
+from . import _look as L
+from .rps_underdog import sprite, NAMES
 
 FPS, SUB = 60, 2
-X0, X1, Y0, Y1 = 110, 970, 470, 1390
-SIZE = 50
-HIT = 44
+X0, X1, Y0, Y1 = 64, 1016, 410, 1460      # 12-28: the board fills the width, like the big channels
+SIZE = 76
+HIT = 58
 ICON = ["🪨", "📄", "✂️"]
 COLS = [("ROCK", (0.48, 0.45, 0.52)), ("PAPER", (0.33, 0.6, 0.96)), ("SCISSORS", (0.92, 0.3, 0.42))]
-SPEED = 220                             # px/s, the same for every piece at the start
+SPEED = 250                             # px/s, the same for every piece at the start
 BEATS = np.array([2, 0, 1])            # rock beats scissors, paper beats rock, scissors beat paper
 
 LIGHT = ["candy", "paper", "sky", "peach"]       # background rotates with the seed
+# 12-28 look: a dark backdrop and a mid-tone board with a soft grid (board, top, bottom), rotating with the seed
+BOARDS = {"teal": ((0.33, 0.49, 0.44), (0.12, 0.19, 0.19), (0.08, 0.14, 0.14)),
+          "slate": ((0.31, 0.37, 0.53), (0.11, 0.13, 0.21), (0.07, 0.08, 0.14)),
+          "plum": ((0.45, 0.34, 0.5), (0.16, 0.11, 0.19), (0.1, 0.07, 0.12)),
+          "olive": ((0.42, 0.46, 0.32), (0.15, 0.17, 0.11), (0.09, 0.1, 0.07))}
 LIGHT_THEMES = {
     "sky": {"bg": ((0.93, 0.97, 1.0), (0.84, 0.91, 0.99)), "ink": (0.1, 0.16, 0.3), "sub": (0.36, 0.44, 0.58),
             "panel": (0.8, 0.87, 0.96), "dim": (0.93, 0.97, 1.0)},
@@ -122,7 +129,7 @@ def make(out, seed=1, **opts):
                 changes += 1
             lead = ld
         tail = end - (decided if decided is not None else end)
-        score = abs(end - 30) - 1.5 * min(changes, 4) + 0.6 * max(0.0, tail - 5)
+        score = abs(end - 24) - 1.5 * min(changes, 4) + 0.6 * max(0.0, tail - 5)
         if best is None or score < best[0]:
             best = (score, seed * 100 + j)
     sub = best[1] if best else seed * 100
@@ -157,11 +164,29 @@ def make(out, seed=1, **opts):
     wav = out[:-4] + ".wav"
     mix.write(wav)
 
-    bg = B.background(theme, seed)
+    tname = opts.get("board") or list(BOARDS)[seed % len(BOARDS)]
+    bfill, btop, bbot = BOARDS[tname]
+    bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    c0 = cairo.Context(bg)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, *btop); g.add_color_stop_rgb(1, *bbot)
+    c0.set_source(g); c0.paint()
+    L.board(c0, X0, Y0, X1, Y1, bfill)
+
+    def piece(ctx, k, x, y, s):
+        sp = sprite(k)
+        ctx.save(); ctx.translate(x - s / 2, y - s / 2); ctx.scale(s / sp.get_width(), s / sp.get_width())
+        ctx.set_source_surface(sp, 0, 0); ctx.paint(); ctx.restore()
+
+    def icon(k):
+        return lambda ctx, x, y, s: piece(ctx, k, x, y, s)
+
     v = Video(out, wav, FPS)
     ctx = v.ctx
     conv_at = {}
     ci = 0
+    last1 = None                     # (frame, kind) when a kind fell to its last piece
+    prev = None
     for fi in range(int(dur * FPS)):
         t = fi / FPS
         pos, typ = frames[min(fi, len(frames) - 1)]
@@ -169,81 +194,39 @@ def make(out, seed=1, **opts):
         while ci < len(conv) and conv[ci][0] <= t:
             conv_at[conv[ci][2]] = (conv[ci][0], conv[ci][1])
             ci += 1
+        cnt = [int((typ == k).sum()) for k in range(3)]
+        if prev is not None:
+            for k in range(3):
+                if cnt[k] == 1 and prev[k] > 1:
+                    last1 = (fi, k)
+        prev = cnt
         ctx.set_source_surface(bg)
         ctx.paint()
-        # arena card
-        B_rect = (X0 - 18, Y0 - 18, X1 - X0 + 36, Y1 - Y0 + 36)
-        from ..canvas import rrect
-        rrect(ctx, *B_rect, 36)
-        ctx.set_source_rgba(1, 1, 1, 0.55)
-        ctx.fill_preserve()
-        ctx.set_source_rgba(*theme["panel"], 1)
-        ctx.set_line_width(3)
-        ctx.stroke()
-        # pieces: soft shadow, capture burst, emoji (a fresh convert pops)
+        # pieces: a fresh convert pops; nothing is drawn over the fight
         for i in np.argsort(pos[:, 1]):
             x, y = pos[i]
             k = int(typ[i])
-            ctx.save()
-            ctx.translate(x, y + SIZE * 0.42)
-            ctx.scale(1, 0.32)
-            ctx.arc(0, 0, SIZE * 0.42, 0, 2 * math.pi)
-            ctx.restore()
-            ctx.set_source_rgba(0.2, 0.15, 0.3, 0.13)
-            ctx.fill()
             s = SIZE
             c = conv_at.get(i)
-            if c and t - c[0] < 0.45:
+            if c and t - c[0] < 0.4:
                 age = t - c[0]
-                e = ease(age / 0.45)
-                ctx.new_path()
-                ctx.arc(x, y, 18 + 46 * e, 0, 2 * math.pi)
-                ctx.set_line_width(6 * (1 - e) + 1)
-                ctx.set_source_rgba(*COLS[c[1]][1], 0.8 * (1 - e))
-                ctx.stroke()
-                s = SIZE * (1 + 0.45 * math.sin(math.pi * min(1, age / 0.3)))
-            emoji(ctx, ICON[k], x, y, s)
+                s = SIZE * (1 + 0.35 * math.sin(math.pi * min(1, age / 0.28)))
+            piece(ctx, k, x, y, s)
 
-        cnt = [int((typ == k).sum()) for k in range(3)]
-        # HUD: share bar + icon counts + rule legend
-        total = sum(cnt)
-        bx, bw = 60, W - 120
-        xx = bx
-        for k in range(3):
-            w = bw * cnt[k] / total
-            ctx.rectangle(xx, 250, w, 30)
-            ctx.set_source_rgb(*COLS[k][1])
-            ctx.fill()
-            xx += w
-        if not done:
-            text(ctx, "PICK ONE", W / 2, 212, 70, font=B.FONT, col=theme["ink"])
+        # one caption line, the counts under it
+        if done:
+            L.caption(ctx, [(f"{NAMES[win].capitalize()} ", L.GOLD), ("took over.", L.WHITE)])
+        elif last1 and fi - last1[0] < 150 and cnt[last1[1]] == 1:
+            L.caption(ctx, [("Only 1 ", L.WHITE), (f"{NAMES[last1[1]].lower()} left!", (1, 0.45, 0.42))])
         else:
-            name, col = COLS[win]
-            text(ctx, f"{name} {'WIN' if name == 'SCISSORS' else 'WINS'}!", W / 2, 212, 76, font=B.FONT, col=col)
-        for k in range(3):
-            cx = W / 2 + (k - 1) * 300
-            emoji(ctx, ICON[k], cx - 50, 328, 58)
-            text(ctx, str(cnt[k]), cx + 30, 350, 60, font=B.FONT, col=COLS[k][1])
-        # rule legend: rock > scissors > paper > rock, on a soft pill
-        lx, sp = W / 2 - 1.5 * 175, 175
-        rrect(ctx, lx - 60, 382, 3 * sp + 120, 64, 32)
-        ctx.set_source_rgba(1, 1, 1, 0.75)
-        ctx.fill()
-        for j, k in enumerate([0, 2, 1, 0]):
-            emoji(ctx, ICON[k], lx + j * sp, 414, 48)
-            if j < 3:
-                text(ctx, "beats", lx + j * sp + sp / 2, 426, 30, font=B.FONT, col=theme["sub"])
+            L.caption(ctx, [("Pick one. ", L.GOLD), ("Last one left wins.", L.WHITE)])
+        L.counts(ctx, [(icon(k), cnt[k], L.WHITE) for k in range(3)])
 
         if done:
             ts = t - secs
-            rrect(ctx, *B_rect, 36)
-            ctx.set_source_rgba(*theme["dim"], ease(ts / 0.3) * 0.8)
-            ctx.fill()
-            kk = pop_scale(ts - 0.15, 0.35)
-            if kk > 0:
-                emoji(ctx, ICON[win], W / 2, 835, 230 * kk)
-                text(ctx, f"{COLS[win][0]} TOOK OVER", W / 2, 1095, 60, font=B.FONT, col=COLS[win][1])
-            B.closing(ctx, theme, ts, 1200, "did your pick win?")
+            L.dim(ctx, X0, Y0, X1, Y1, min(0.72, ease(ts / 0.35) * 0.72))
+            L.result(ctx, ts, lambda c, x, y, s: piece(c, win, x, y, s),
+                     f"{NAMES[win]} {'WIN' if win == 2 else 'WINS'}", "", "did your pick win?")
         v.emit()
     v.close()
     return {

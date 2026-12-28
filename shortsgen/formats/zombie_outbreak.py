@@ -6,16 +6,18 @@ a "LAST SURVIVOR" spotlight. Hook: "guess how long until everyone is infected"."
 import math
 import random
 
+import cairo
 import numpy as np
 
 from .. import sound
 from ..canvas import Video, W, H, text, emoji, pop_scale, ease, rrect
 from . import _battle as B
+from . import _look as L
 
 FPS, SUB = 60, 2
-X0, X1, Y0, Y1 = 110, 970, 480, 1400
-SIZE = 50
-HIT = 44
+X0, X1, Y0, Y1 = 64, 1016, 410, 1460      # 12-28: the board fills the width, like the big channels
+SIZE = 66
+HIT = 56
 SPEED = 150
 BITE = 0.35                              # chance a bite infects; otherwise the person fights it off
 PEOPLE = ["🧑", "👩", "👨", "👵", "👴", "🧒", "👧", "👦"]
@@ -97,7 +99,7 @@ def _simulate(seed, n, limit, bite=BITE):
 def make(out, seed=1, **opts):
     rng = random.Random(seed * 5297 + 1)
     n = int(opts.get("people", 33))
-    target = float(opts.get("target", 30))
+    target = float(opts.get("target", 24))   # 12-28: winners run 13-24 s
     best = None
     for j in range(96):
         sub = seed * 100 + j
@@ -150,7 +152,12 @@ def make(out, seed=1, **opts):
     wav = out[:-4] + ".wav"
     mix.write(wav)
 
-    bg = B.background(THEME, seed, radial=(W / 2, 900))
+    bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    c0 = cairo.Context(bg)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, 0.1, 0.14, 0.12); g.add_color_stop_rgb(1, 0.05, 0.07, 0.06)
+    c0.set_source(g); c0.paint()
+    L.board(c0, X0, Y0, X1, Y1, (0.22, 0.29, 0.25))
     v = Video(out, wav, FPS)
     ctx = v.ctx
     arena = (X0 - 18, Y0 - 18, X1 - X0 + 36, Y1 - Y0 + 36)
@@ -160,12 +167,6 @@ def make(out, seed=1, **opts):
         done = t >= end
         ctx.set_source_surface(bg)
         ctx.paint()
-        rrect(ctx, *arena, 36)
-        ctx.set_source_rgba(*THEME["panel"], 0.85)
-        ctx.fill_preserve()
-        ctx.set_source_rgba(*GREEN, 0.25)
-        ctx.set_line_width(3)
-        ctx.stroke()
         humans = int((~zom).sum())
         # patient zero: pulsing ring and label for the first 2.5 s
         if t < 2.5:
@@ -177,8 +178,6 @@ def make(out, seed=1, **opts):
             ctx.set_line_width(4)
             ctx.set_source_rgba(*GREEN, 0.9 * fade)
             ctx.stroke()
-            # keep the label inside the board (it stuck out left on 12-25), under the ring if near the top
-            text(ctx, "PATIENT ZERO", min(max(x, X0 + 125), X1 - 125), y - 62 if y > Y0 + 110 else y + 88, 32, font=B.FONT, col=GREEN)
         # last survivor spotlight
         if humans == 1 and not done:
             i = int(np.nonzero(~zom)[0][0])
@@ -195,13 +194,6 @@ def make(out, seed=1, **opts):
             ctx.stroke()
         for i in np.argsort(pos[:, 1]):
             x, y = pos[i]
-            ctx.save()
-            ctx.translate(x, y + SIZE * 0.42)
-            ctx.scale(1, 0.3)
-            ctx.arc(0, 0, SIZE * 0.42, 0, 2 * math.pi)
-            ctx.restore()
-            ctx.set_source_rgba(0, 0, 0, 0.3)
-            ctx.fill()
             s = SIZE
             bt = bitten.get(int(i))
             if bt is not None and 0 <= t - bt < 0.5:
@@ -225,50 +217,27 @@ def make(out, seed=1, **opts):
                         ctx.stroke()
             emoji(ctx, ZOMBIE if zom[i] else PEOPLE[face[i]], x, y, s)
 
-        # HUD: title, timer, share bar, counts
-        if not done:
-            text(ctx, "GUESS THE TIME", W / 2, 200, 68, font=B.FONT, col=THEME["ink"])
-            text(ctx, "until everyone is infected", W / 2, 248, 36, font=B.FONT, bold=False, col=THEME["sub"])
-        else:
-            text(ctx, "EVERYONE INFECTED!", W / 2, 215, 70, font=B.FONT, col=GREEN)
+        # one caption line (the drama is said here, never over the board), then counts and the timer
         zc = len(zom) - humans
-        bx, bw = 60, W - 120
-        w = bw * zc / len(zom)
-        ctx.rectangle(bx, 285, w, 26)
-        ctx.set_source_rgb(*GREEN)
-        ctx.fill()
-        ctx.rectangle(bx + w, 285, bw - w, 26)
-        ctx.set_source_rgb(*SKIN)
-        ctx.fill()
-        emoji(ctx, "🧑", 150, 375, 58)
-        text(ctx, str(humans), 195, 397, 60, font=B.FONT, col=SKIN, align="left")
-        emoji(ctx, ZOMBIE, 770, 375, 58)
-        text(ctx, str(zc), 815, 397, 60, font=B.FONT, col=GREEN, align="left")
+        if done:
+            L.caption(ctx, [("Everyone infected ", GREEN), (f"in {end:.1f}s.", L.WHITE)])
+        elif humans == 1:
+            L.caption(ctx, [("Only 1 ", L.WHITE), ("survivor left!", SKIN)])
+        elif t < 2.5:
+            L.caption(ctx, [("1 zombie ", GREEN), (f"vs {len(zom) - 1} people.", L.WHITE)])
+        else:
+            L.caption(ctx, [("How long ", L.GOLD), ("until all are zombies?", L.WHITE)])
+        emoji(ctx, "🧑", 120, 330, 62)
+        text(ctx, str(humans), 162, 352, 60, font=L.FONT, col=L.WHITE, align="left")
+        emoji(ctx, ZOMBIE, 840, 330, 62)
+        text(ctx, str(zc), 882, 352, 60, font=L.FONT, col=L.WHITE, align="left")
         tt = min(t, end)
-        text(ctx, f"{tt:5.1f}s", W / 2, 400, 72, font=B.FONT, col=THEME["ink"] if not done else GREEN)
-        if humans == 1 and not done:
-            i1 = next(k for k, (bt, _) in enumerate(bites) if len(zom) - (k + 1) - 1 <= 0)
-            age = t - bites[i1 - 1][0] if i1 > 0 else 1
-            kk = pop_scale(age, 0.25)
-            if kk > 0.03:
-                ctx.save()
-                ctx.translate(W / 2, Y0 + 48)
-                ctx.scale(kk, kk)
-                rrect(ctx, -240, -38, 480, 76, 38)
-                ctx.set_source_rgba(0, 0, 0, 0.7)
-                ctx.fill()
-                text(ctx, "LAST SURVIVOR!", 0, 16, 44, font=B.FONT, col=SKIN)
-                ctx.restore()
+        text(ctx, f"{tt:.1f}s", W / 2, 354, 66, font=L.FONT, col=L.WHITE if not done else GREEN)
         if done:
             ts = t - end
-            rrect(ctx, *arena, 36)
-            ctx.set_source_rgba(*THEME["dim"], ease(ts / 0.3) * 0.82)
-            ctx.fill()
-            kk = pop_scale(ts - 0.15, 0.35)
-            if kk > 0.03:
-                emoji(ctx, ZOMBIE, W / 2, 800, 250 * kk)
-                text(ctx, f"in {end:.1f} seconds", W / 2, 1030, 64, font=B.FONT, col=GREEN)
-            B.closing(ctx, THEME, ts, 1150, "how close was your guess?")
+            L.dim(ctx, X0, Y0, X1, Y1, min(0.72, ease(ts / 0.35) * 0.72))
+            L.result(ctx, ts, lambda c, x, y, s: emoji(c, ZOMBIE, x, y, s), f"{end:.1f} SECONDS", "",
+                     "how close was your guess?", head_col=GREEN)
         v.emit()
     v.close()
     return {

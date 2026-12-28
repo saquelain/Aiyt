@@ -15,6 +15,7 @@ import cairo
 import numpy as np
 
 from .. import sound
+from . import _look as L
 from ..canvas import Video, W, H, hsv, text, pop_scale, ease
 
 FPS, SUB = 60, 6
@@ -384,36 +385,43 @@ def make(out, seed=1, **opts):
         # HUD
         nb = sum(1 for rg in sim.rings if rg["broken"] is not None and rg["broken"] <= t)
         done = t >= run
+        # 12-28 look: one caption line, plain numbers under it (like the big channels)
         if n_balls == 1:
-            text(ctx, "CAN IT ESCAPE?" if not done else "IT ESCAPED!", W / 2, 228, 78, font=FONT,
-                 col=(1, 1, 1) if not done else (1, 0.86, 0.3))
+            if not done:
+                L.caption(ctx, [("Can the ball ", L.WHITE), ("escape", L.GOLD), (f" {n_rings} rings?", L.WHITE)])
+            else:
+                L.caption(ctx, [("It escaped ", L.GOLD), (f"in {run:.1f}s!", L.WHITE)])
             last = max((b[0] for b in breaks if b[0] <= t), default=-9)
             k = 1 + 0.18 * max(0, 1 - (t - last) / 0.18)
-            ctx.save()
-            ctx.translate(W / 2, 352)
-            ctx.scale(k, k)
-            text(ctx, f"{nb} / {n_rings}", 0, 0, 100, font=FONT, col=ring_col[min(nb, n_rings - 1)])
-            ctx.restore()
-            text(ctx, f"RINGS  ·  {min(t, run):4.1f} s", W / 2, 410, 34, font=FONT, col=(0.7, 0.7, 0.8))
+            if not done:                  # the result badge takes over at the end
+                ctx.save()
+                ctx.translate(W / 2, 395)
+                ctx.scale(k, k)
+                text(ctx, f"{n_rings - nb}", 0, 0, 110, font=FONT, col=(1, 1, 1))
+                ctx.restore()
+                text(ctx, f"rings left  ·  {min(t, run):.1f}s", W / 2, 455, 34, font=FONT, bold=False, col=(0.72, 0.72, 0.82))
         else:
-            text(ctx, "PICK A COLOUR" if not done else "", W / 2, 228, 78, font=FONT)
             score = [sum(1 for b in breaks if b[2] == k and b[0] <= t) for k in range(n_balls)]
+            if done:
+                win = max(range(n_balls), key=lambda k: (score[k], -k))
+                tie = sorted(score)[-1] == sorted(score)[-2]
+                name, col = BALL_COLS[win]
+                if tie:
+                    L.caption(ctx, [("It's a tie!", L.WHITE)])
+                else:
+                    L.caption(ctx, [(f"{name.capitalize()} ", col), ("wins!", L.WHITE)])
+            else:
+                L.caption(ctx, [("Pick a colour. ", L.GOLD), ("Most rings wins.", L.WHITE)])
             pw = 220
             x0 = W / 2 - pw * n_balls / 2
             for k in range(n_balls):
                 name, col = BALL_COLS[k]
                 cx = x0 + pw * (k + 0.5)
                 ctx.new_path()
-                ctx.arc(cx - 50, 340, 15, 0, 2 * math.pi)
+                ctx.arc(cx - 40, 370, 18, 0, 2 * math.pi)
                 ctx.set_source_rgb(*col)
                 ctx.fill()
-                text(ctx, str(score[k]), cx + 14, 368, 80, font=FONT, col=col)
-            if done:
-                win = max(range(n_balls), key=lambda k: (score[k], -k))
-                tie = sorted(score)[-1] == sorted(score)[-2]
-                name, col = BALL_COLS[win]
-                text(ctx, "IT'S A TIE!" if tie else f"{name} WINS!", W / 2, 228, 84, font=FONT,
-                     col=(1, 1, 1) if tie else col)
+                text(ctx, str(score[k]), cx - 8, 392, 66, font=FONT, col=(1, 1, 1), align="left")
 
         if done and n_balls > 1:
             order = sorted(range(n_balls), key=lambda k: (-score[k], k))
@@ -458,11 +466,9 @@ def make(out, seed=1, **opts):
                 ctx.save()
                 ctx.translate(W / 2, 1432)
                 ctx.scale(k, k)
-                msg = (f"{run:.1f} seconds. Did you guess close?" if n_balls == 1 else "did your colour win?")
+                msg = ("did you guess close?" if n_balls == 1 else "did your colour win?")
                 text(ctx, msg, 0, 0, 54, font=FONT, col=(1, 1, 1))
                 ctx.restore()
-                text(ctx, "comment below · follow for more", W / 2, 1495, 34, font=FONT, bold=False,
-                     col=(0.72, 0.72, 0.82))
         v.emit()
     v.close()
 

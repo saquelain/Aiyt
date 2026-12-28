@@ -8,17 +8,19 @@ country wins on its own; the physics and coin flips are never altered."""
 import math
 import random
 
+import cairo
 import numpy as np
 
 from .. import sound
 from ..canvas import Video, W, H, text, emoji, pop_scale, ease, rrect
 from . import _battle as B
+from . import _look as L
 
 FPS, SUB = 60, 2
-X0, X1, Y0, Y1 = 110, 970, 490, 1400
-SIZE = 54
-HIT = 48
-SPEED = 230
+X0, X1, Y0, Y1 = 64, 1016, 480, 1460      # 12-28: the board fills the width, like the big channels
+SIZE = 70
+HIT = 60
+SPEED = 260
 
 COUNTRIES = [  # code, flag, name, colour for the share bar
     ("IN", "🇮🇳", "INDIA", (1.0, 0.56, 0.16)),
@@ -134,7 +136,7 @@ def make(out, seed=1, **opts):
             if (c == c[ld]).sum() == 1 and ld != lead:
                 changes += lead is not None
                 lead = ld
-        score = (max(0.0, 28 - end) + max(0.0, end - 38) - 0.3 * min(duel, 8)
+        score = (max(0.0, 20 - end) + max(0.0, end - 28) - 0.3 * min(duel, 8)
                  + 0.6 * max(0.0, end - decided - 4) - 0.4 * min(changes, 4))
         if best is None or score < best[0]:
             best = (score, sub)
@@ -169,12 +171,17 @@ def make(out, seed=1, **opts):
     wav = out[:-4] + ".wav"
     mix.write(wav)
 
-    bg = B.background(THEME, seed)
+    bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    c0 = cairo.Context(bg)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, 0.11, 0.14, 0.22); g.add_color_stop_rgb(1, 0.06, 0.08, 0.13)
+    c0.set_source(g); c0.paint()
+    L.board(c0, X0, Y0, X1, Y1, (0.3, 0.37, 0.52))
     v = Video(out, wav, FPS)
     ctx = v.ctx
     conv_at, ci = {}, 0
     out_at = {k: t for t, k in outs}
-    arena = (X0 - 18, Y0 - 18, X1 - X0 + 36, Y1 - Y0 + 36)
+    name = lambda k: COUNTRIES[k][2].title().replace("Usa", "USA").replace("Uk", "UK")
     for fi in range(int(dur * FPS)):
         t = fi / FPS
         pos, typ = frames[min(fi, len(frames) - 1)]
@@ -184,92 +191,41 @@ def make(out, seed=1, **opts):
             ci += 1
         ctx.set_source_surface(bg)
         ctx.paint()
-        rrect(ctx, *arena, 36)
-        ctx.set_source_rgba(1, 1, 1, 0.6)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*THEME["panel"])
-        ctx.set_line_width(3)
-        ctx.stroke()
         for i in np.argsort(pos[:, 1]):
             x, y = pos[i]
             k = int(typ[i])
-            ctx.save()
-            ctx.translate(x, y + SIZE * 0.4)
-            ctx.scale(1, 0.3)
-            ctx.arc(0, 0, SIZE * 0.45, 0, 2 * math.pi)
-            ctx.restore()
-            ctx.set_source_rgba(0.1, 0.15, 0.3, 0.12)
-            ctx.fill()
             s = SIZE
             c = conv_at.get(i)
-            if c and t - c[0] < 0.45:
+            if c and t - c[0] < 0.4:
                 age = t - c[0]
-                e = ease(age / 0.45)
-                ctx.new_path()
-                ctx.arc(x, y, 20 + 46 * e, 0, 2 * math.pi)
-                ctx.set_line_width(6 * (1 - e) + 1)
-                ctx.set_source_rgba(*COUNTRIES[c[1]][3], 0.8 * (1 - e))
-                ctx.stroke()
-                s = SIZE * (1 + 0.4 * math.sin(math.pi * min(1, age / 0.3)))
+                s = SIZE * (1 + 0.35 * math.sin(math.pi * min(1, age / 0.28)))
             emoji(ctx, COUNTRIES[k][1], x, y, s)
 
         cnt = [int((typ == k).sum()) for k in range(N)]
-        # HUD: title, share bar, 2 rows of flag + count (OUT countries fade and get a cross)
-        if not done:
-            text(ctx, "PICK YOUR COUNTRY", W / 2, 212, 66, font=B.FONT, col=THEME["ink"])
+        # one caption line (who just went out is said here, not over the board), then the counts
+        recent = [(ot, k) for k, ot in out_at.items() if 0 <= t - ot < 1.6]
+        if done:
+            L.caption(ctx, [(f"{name(win)} ", L.GOLD), ("took over.", L.WHITE)])
+        elif recent:
+            k = max(recent)[1]
+            L.caption(ctx, [(f"{name(k)} ", (1, 0.45, 0.42)), ("is out!", L.WHITE)])
         else:
-            text(ctx, f"{COUNTRIES[win][2]} WINS!", W / 2, 212, 76, font=B.FONT, col=COUNTRIES[win][3])
-        total = sum(cnt)
-        xx = 60
-        for k in range(N):
-            w = (W - 120) * cnt[k] / total
-            if w > 0:
-                ctx.rectangle(xx, 250, w, 30)
-                ctx.set_source_rgb(*COUNTRIES[k][3])
-                ctx.fill()
-            xx += w
-        for k in range(N):
-            cx = W / 2 + (k % 4 - 1.5) * 225
-            cy = 345 + (k // 4) * 72
+            L.caption(ctx, [("Pick your country. ", L.GOLD), ("Last one wins.", L.WHITE)])
+        for k in range(N):                      # one row: flag over its number
+            cx = W / 2 + (k - (N - 1) / 2) * 124
             gone = k in out_at and t >= out_at[k]
             if gone:
                 ctx.push_group()
-            emoji(ctx, COUNTRIES[k][1], cx - 38, cy - 18, 50)
-            text(ctx, str(cnt[k]), cx + 12, cy, 46, font=B.FONT, col=THEME["ink"], align="left")
+            emoji(ctx, COUNTRIES[k][1], cx, 322, 60)
+            text(ctx, str(cnt[k]), cx, 410, 50, font=L.FONT, col=L.WHITE)
             if gone:
                 ctx.pop_group_to_source()
-                ctx.paint_with_alpha(0.28)
-                ctx.set_line_width(5)
-                ctx.set_source_rgba(0.85, 0.15, 0.2, 0.9)
-                ctx.move_to(cx - 72, cy - 16)
-                ctx.line_to(cx + 62, cy - 16)
-                ctx.stroke()
-        # "X IS OUT" toast inside the top of the arena
-        for k, ot in out_at.items():
-            age = t - ot
-            if 0 <= age < 1.3 and not done:
-                kk = pop_scale(age, 0.25) * (1 - max(0, age - 1.0) / 0.3)
-                if kk < 0.03:
-                    continue
-                ctx.save()
-                ctx.translate(W / 2, Y0 + 50)
-                ctx.scale(kk, kk)
-                rrect(ctx, -250, -40, 500, 80, 40)
-                ctx.set_source_rgba(0.1, 0.12, 0.25, 0.85)
-                ctx.fill()
-                emoji(ctx, COUNTRIES[k][1], -170, 0, 46)
-                text(ctx, f"{COUNTRIES[k][2]} OUT", 30, 16, 44, font=B.FONT, col=(1, 1, 1))
-                ctx.restore()
+                ctx.paint_with_alpha(0.25)
         if done:
             ts = t - secs
-            rrect(ctx, *arena, 36)
-            ctx.set_source_rgba(*THEME["dim"], ease(ts / 0.3) * 0.82)
-            ctx.fill()
-            kk = pop_scale(ts - 0.15, 0.35)
-            if kk > 0:
-                emoji(ctx, COUNTRIES[win][1], W / 2, 805, 290 * kk)
-                text(ctx, f"{COUNTRIES[win][2]} TOOK OVER", W / 2, 1060, 62, font=B.FONT, col=COUNTRIES[win][3])
-            B.closing(ctx, THEME, ts, 1180, "did your country win?")
+            L.dim(ctx, X0, Y0, X1, Y1, min(0.72, ease(ts / 0.35) * 0.72))
+            L.result(ctx, ts, lambda c, x, y, s: emoji(c, COUNTRIES[win][1], x, y, s),
+                     f"{COUNTRIES[win][2]} WINS", "", "did your country win?", y=660)
         v.emit()
     v.close()
     return {

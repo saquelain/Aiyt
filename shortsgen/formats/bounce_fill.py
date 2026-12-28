@@ -7,9 +7,10 @@ import random
 
 
 from .. import sound
+from . import _look as L
 from ..canvas import Video, bg, circle, hsv, pop_scale, text, W
 
-CX, CY, RING = W / 2, 930, 380
+CX, CY, RING = W / 2, 880, 440      # 12-28: bigger ring, stats under it, like the big channels
 FPS, SUB = 30, 8
 
 TITLES = [
@@ -90,9 +91,16 @@ def make(out, seed=1, **opts):
         x, y, r, nb = frames[min(fi, len(frames) - 1)]
         done = fi >= len(frames)
         bg(ctx, (0.03, 0.03, 0.06))
-        text(ctx, "GUESS HOW MANY BOUNCES" if not done else "IT'S FULL!", W / 2, 250, 72,
-             col=(1, 1, 1) if not done else (1, 0.85, 0.2), outline=8)
-        text(ctx, f"{nb}", W / 2, 420, 130, col=hsv(hue0 + nb * 0.03, 0.6, 1), outline=10)
+        col = hsv(hue0 + nb * 0.03, 0.75, 1)
+        if not done:
+            L.caption(ctx, [("Every bounce, ", L.WHITE), ("the ball grows.", L.GOLD)], y=300)
+        else:
+            L.caption(ctx, [("It's full ", L.GOLD), (f"after {n_total} bounces.", L.WHITE)], y=300)
+        # stats under the ring: small label, big number
+        free = max(0.0, 1 - (r / RING) ** 2) * 100
+        for lab, val, cx in (("BOUNCES", f"{nb}", W / 2 - 220), ("FREE SPACE", f"{free:.1f}%", W / 2 + 220)):
+            text(ctx, lab, cx, 1400, 30, font=L.FONT, col=(0.6, 0.62, 0.72))
+            text(ctx, val, cx, 1478, 72, font=L.FONT, col=col if lab == "BOUNCES" else L.GOLD)
         # ring
         ctx.new_path()
         ctx.arc(CX, CY, RING + 8, 0, 2 * math.pi)
@@ -114,14 +122,9 @@ def make(out, seed=1, **opts):
         circle(ctx, x, y, r + 5, (1, 1, 1))
         circle(ctx, x, y, r, col)
         if done:
-            k = pop_scale(t - run, 0.3)
-            if k > 0:
-                ctx.save()
-                ctx.translate(W / 2, 1405)
-                ctx.scale(k, k)
-                text(ctx, f"{n_total} bounces. Did you guess it?", 0, 0, 52, col=(1, 1, 1), outline=6)
-                ctx.restore()
-            text(ctx, "comment your guess · follow for more", W / 2, 1470, 38, col=(0.8, 0.8, 0.88))
+            k = pop_scale(t - run - 0.2, 0.3)
+            if k > 0.05:
+                text(ctx, "did you guess it?", W / 2, 378, 44 * k, font=L.FONT, col=(0.85, 0.88, 0.95), bold=False)
         v.emit()
     v.close()
     return {
