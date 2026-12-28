@@ -162,6 +162,9 @@ def _clearance(times, pts, vout, v0, nrm, lens, rt):
     return worst
 
 
+BPY = os.environ.get("BPY", "/home/user/bvenv/bin/python")   # Python 3.11 venv with the `bpy` wheel
+
+
 def make(out, seed=1, **opts):
     rng = random.Random(seed * 7349 + 5)
     n_songs = int(opts.get("songs", 5))
@@ -295,10 +298,26 @@ def make(out, seed=1, **opts):
     with open(work + ".json", "w") as f:
         json.dump(plan, f)
     last = opts.get("only")                                 # e.g. only=0,90: render a slice for checks
-    args = ["node", os.path.join(STAGE, "render.js"), work + ".json", work]
-    if last:
-        args += str(last).split(",")
-    subprocess.run(args, check=True, cwd=STAGE)
+    if opts.get("engine", "blender") == "blender" and os.path.exists(BPY):
+        # real Blender (Cycles path tracing): soft area shadows, real glass; see marble/blender_render.py
+        plan["blender_scale"] = float(opts.get("bscale", 0.5)) * scale
+        plan["samples"] = int(opts.get("samples", 16))
+        with open(work + ".json", "w") as f:
+            json.dump(plan, f)
+        rng = [0, len(frames) - 1] if not last else [int(v) for v in str(last).split(",")]
+        procs = int(opts.get("procs", 2))                   # Cycles uses all cores; 2 processes overlap set-up
+        cuts = [rng[0] + (rng[1] - rng[0] + 1) * k // procs for k in range(procs + 1)]
+        ps = [subprocess.Popen([BPY, os.path.join(STAGE, "blender_render.py"), work + ".json", work,
+                                str(cuts[k]), str(cuts[k + 1] - 1)], cwd=STAGE, stdout=subprocess.DEVNULL)
+              for k in range(procs) if cuts[k + 1] > cuts[k]]
+        for p in ps:
+            if p.wait():
+                raise RuntimeError("blender render failed")
+    else:
+        args = ["node", os.path.join(STAGE, "render.js"), work + ".json", work]
+        if last:
+            args += str(last).split(",")
+        subprocess.run(args, check=True, cwd=STAGE)
     if last:                                                # a check render: frames only
         return {"length_s": 0, "params": {"frames_dir": work, "clearance": round(clear, 3), "shortened": shortened}, "title": ""}
 
