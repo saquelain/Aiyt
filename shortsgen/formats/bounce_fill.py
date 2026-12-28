@@ -90,6 +90,9 @@ def make(out, seed=1, **opts):
         t = fi / FPS
         x, y, r, nb = frames[min(fi, len(frames) - 1)]
         done = fi >= len(frames)
+        if done:                      # settle the full ball exactly inside its ring
+            k = min(1.0, (t - run) / 0.25)
+            x, y, r = x + (CX - x) * k, y + (CY - y) * k, r + (RING - 3 - r) * k
         bg(ctx, (0.03, 0.03, 0.06))
         col = hsv(hue0 + nb * 0.03, 0.75, 1)
         if not done:
@@ -97,7 +100,7 @@ def make(out, seed=1, **opts):
         else:
             L.caption(ctx, [("It's full ", L.GOLD), (f"after {n_total} bounces.", L.WHITE)], y=300)
         # stats under the ring: small label, big number
-        free = max(0.0, 1 - (r / RING) ** 2) * 100
+        free = 0.0 if done else max(0.0, 1 - (r / RING) ** 2) * 100
         for lab, val, cx in (("BOUNCES", f"{nb}", W / 2 - 220), ("FREE SPACE", f"{free:.1f}%", W / 2 + 220)):
             text(ctx, lab, cx, 1400, 30, font=L.FONT, col=(0.6, 0.62, 0.72))
             text(ctx, val, cx, 1478, 72, font=L.FONT, col=col if lab == "BOUNCES" else L.GOLD)
