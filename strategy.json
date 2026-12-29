@@ -13,12 +13,12 @@
     {
       "format": "stop_timer",
       "count": 2,
-      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch or led), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner."
+      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch or led), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): 3d early, led late."
     },
     {
       "format": "stop_levels",
       "count": 2,
-      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner."
+      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): flat early, 3d late."
     },
     {
       "format": "rps_underdog",
@@ -43,7 +43,7 @@
     {
       "format": "ai_learns",
       "count": 1,
-      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, fill the slot with the battle or physics format that isn't used that day; never leave it empty."
+      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, make rps_underdog or mega_rings instead (whichever isn't used that day; 12-29: scheduled runs have no access to it); never leave it empty."
     },
     {
       "format": "new",
