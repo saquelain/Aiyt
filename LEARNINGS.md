@@ -77,6 +77,8 @@ Read this before every run. Add to it after every run.
 48. **Nothing is drawn over the action (owner, 12-28).** "ONLY 1 ROCK LEFT!" banners across the board were "very disturbing". Say the drama in the one caption line at the top, keep counts plain, and copy the layout of the Shorts that have millions of views (`_look.py`). Check our frames side by side with winners' frames (`i.ytimg.com/vi/<id>/sd1.jpg`) before shipping a new look.
 49. **Research before building any new format (owner, 12-28: "you haven't checked it online, that is why the physics, the look, the lighting, the UI look so ugly").** Before writing a line of a new format: search YouTube for that kind of Short, pull `sd1/sd2/sd3` frames of the 5-8 biggest, look at them, and match their production level (3D vs 2D, lighting, camera, caption style). The flat 2D `bounce_song` was built blind and looked nothing like the 3D marble-music Shorts with 14-93M views; `marble_music` was rebuilt from their frames.
 50. Pacing of 1-ball `ring_escape` (12-28): the first seed left 2 rings standing for about 8 s although the search penalises waits. Scout 3 seeds and compare 8-frame strips. `bounce_fill` ended with the full ball a few pixels off-centre, covering its ring; it now eases into place. Two watch-style timers in one batch both came out purple: check accent colours across the batch and change a seed.
+51. `marble_music` returned its melody credits as `description`, which `upload` never reads (it uses `description_extra`), so they would have been left out (caught 12-29 before D30-4's upload; fixed in the format). A new format's extra description text goes in `description_extra`.
+52. `marble_music` picks its wall colour from the seed (`WALLS[seed % len]`): seeds 6 and 30 gave D29-13 and D30-4 the same dark wall on consecutive days (12-29). Check `wall` in the last marble row and pick a seed with another one before starting the 2.5 h render.
 
 ## Baseline (before this pipeline)
 
@@ -332,7 +334,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D29-13 | marble_music | 12-29 12:30 | 5 melodies everyone knows 🎵 can you name them all? | | | first marble_music, Blender, owner's kit, 28.0s; scheduled |
 | D30-2 | stop_levels | 12-30 09:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test, flat (watch)**, 1.99/5.99/7.99, 11.2s; earlier slot; scheduled |
 | D30-1 | stop_timer | 12-30 11:30 | Only 1 in 1000 can stop at 7.99 ⏱️ | | | **3D test, `look=3d`** (blue), 1.1×, 10.7s; earlier slot; scheduled |
-| D30-4 | marble_music | 12-30 15:30 | 5 melodies everyone knows 🎵 can you name them all? | | | Blender, seed 30; MM_NOTE; scheduled |
+| D30-4 | marble_music | 12-30 15:30 | 5 melodies everyone knows 🎵 can you name them all? | | | Blender, seed 30; Mountain King, Nachtmusik, Für Elise, Brahms, Twinkle, 26.8s; scheduled |
 | D30-6 | stop_timer | 12-31 01:30 | Pause at exactly 6.99 ⏱️ (I bet you can't) | | | **3D test, flat (led)**, 1.0×, 10.3s; D28-4's look, title style and slot; scheduled |
 | D30-3 | flag_battle | 12-31 03:30 | Country flags battle 🇧🇷🇺🇸🇮🇳🇯🇵 which country takes over? Pick yours 👇 | | | `winner=BR`, Brazil back from 2 flags, India and USA lead before it, 28.5s; 09:00 IST; scheduled |
 | D30-5 | stop_levels | 12-31 06:00 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test, `look=3d`**, 2.99/5.99/8.99 (D11-1's 12.9k combo), 11.2s; later slot; scheduled |

@@ -59,7 +59,7 @@ SONGS = {
         (67, 2), (62, 1), (67, 2), (62, 1), (67, 1), (62, 1), (67, 1), (71, 1), (74, 5)]),
     "lullaby": ("Brahms' Lullaby", "Brahms", 0.2, [
         (64, 1), (64, 1), (67, 3), (64, 1), (64, 1), (67, 3), (64, 1), (67, 1), (72, 2), (71, 2), (69, 2), (69, 1), (67, 3)]),
-    "twinkle": ("Twinkle Twinkle Little Star", "folk song", 0.19, [
+    "twinkle": ("Twinkle Twinkle Little Star", "an unknown composer", 0.19, [
         (60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4),
         (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4)]),
 }
@@ -500,7 +500,7 @@ def make(out, seed=1, **opts):
         "params": {"attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "clearance": round(clear, 2), "shortened": shortened,
                    "wall": wall[0]},
         "title": rng.choice(TITLES),
-        "description": "Every bounce plays one note. All melodies are public domain (" +
+        "description_extra": "Every bounce plays one note. All melodies are public domain (" +
                        ", ".join(f"{SONGS[s][0]} by {SONGS[s][1]}" for s in picks) + "), played by our own synth.",
         "tags": ["marble music", "satisfying", "guess the song", "music", "3d animation", "asmr", "classical music"],
         "hashtags": "#shorts #marblemusic #satisfying #guessthesong",
