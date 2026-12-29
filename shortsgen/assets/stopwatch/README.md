@@ -27,3 +27,9 @@ Blender 5.0, metres, Z up. Only your own work (or CC0); the repo is public.
 
 - Front-on and readable at phone size: chunky shapes, a wide bezel, a big dial.
 - No lights, camera or animation; the renderer adds them.
+
+## Status (12-29)
+
+Made: `stopwatch.blend`, built by `make_stopwatch.py`. `render_layers.py` turns it into `layers/*.png` (needs bpy 5.0), and
+`shortsgen/stopwatch3d.py` draws the watch from those as `look=3d`. The blank window on the dial is 0.54 x 0.15 m, larger than asked, so the
+digits can be bigger.

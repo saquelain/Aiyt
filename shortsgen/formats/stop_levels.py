@@ -6,7 +6,7 @@ Short. Added 12-09."""
 import math
 import random
 
-from .. import sound
+from .. import sound, stopwatch3d
 from ..canvas import Video, bg, hsv, rrect, text, W
 
 TITLES = [
@@ -34,6 +34,7 @@ GAP = 0.5          # pause between levels (15 frames, keeps level starts on whol
 
 def make(out, seed=1, **opts):
     rng = random.Random(seed)
+    look = opts.get("look", "watch")                # watch = flat ring, 3d = the owner's model (12-29)
     fps = 30
     lang = opts.get("lang", "en")
     S = STR[lang]
@@ -70,6 +71,8 @@ def make(out, seed=1, **opts):
             if t >= cand["start"]:
                 L = cand
         h = (hue + 0.18 * (L["lv"] - 1)) % 1
+        if look == "3d":
+            h = stopwatch3d.hue(h)
         acc = hsv(h, 0.5 if 0.6 < h < 0.8 else 0.85, 1.0)   # deep blue is unreadable here (Rule 31)
         lt = t - L["start"]
         if lt < 0:
@@ -82,7 +85,18 @@ def make(out, seed=1, **opts):
             val = round(L["run"] * L["speed"], 2)    # stopped past the target
         hit = abs(val - L["target"]) < 1e-6
 
-        if end:
+        tall = look == "3d"                          # the 3D watch is taller, so its header sits higher
+        if end and tall:
+            text(ctx, S["ask"], W / 2, 215, 76, max_w=W - 160, col=(1, 0.85, 0.2), outline=8)
+            text(ctx, S["follow"], W / 2, 295, 46, max_w=W - 160, col=(0.85, 0.85, 0.9), outline=4)
+        elif tall:
+            rrect(ctx, W / 2 - 190, 105, 380, 82, 41)
+            ctx.set_source_rgba(*acc, 0.95)
+            ctx.fill()
+            text(ctx, f"{S['level']} {L['lv']} / {len(levels)}", W / 2, 164, 50, col=(0.05, 0.05, 0.1), max_w=340)
+            text(ctx, S["head"], W / 2, 253, 54, max_w=W - 160, outline=6)
+            text(ctx, f"{L['target']:.2f}", W / 2, 392, 160, col=acc, outline=12)
+        elif end:
             text(ctx, S["ask"], W / 2, 330, 76, max_w=W - 160, col=(1, 0.85, 0.2), outline=8)
             text(ctx, S["follow"], W / 2, 430, 46, max_w=W - 160, col=(0.85, 0.85, 0.9), outline=4)
         else:
@@ -95,16 +109,22 @@ def make(out, seed=1, **opts):
             text(ctx, f"{L['target']:.2f}", W / 2, 580, 180, col=acc, outline=12)
 
         cx, cy, R = W / 2, 1030, 320
-        ctx.new_path()
-        ctx.arc(cx, cy, R, 0, 2 * math.pi)
-        ctx.set_source_rgba(1, 1, 1, 0.06)
-        ctx.fill()
-        ctx.new_path()
-        ctx.set_line_width(26)
-        ctx.set_source_rgba(*acc, 0.9)
-        ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (val % 1.0))
-        ctx.stroke()
-        if end:
+        if tall:
+            stopwatch3d.draw(ctx, val, acc, hit, pressed=L["run"] <= lt < L["run"] + 0.25,
+                             label=f"{len(levels)} / {len(levels)} ?" if end else None)
+        else:
+            ctx.new_path()
+            ctx.arc(cx, cy, R, 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.06)
+            ctx.fill()
+            ctx.new_path()
+            ctx.set_line_width(26)
+            ctx.set_source_rgba(*acc, 0.9)
+            ctx.arc(cx, cy, R - 20, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (val % 1.0))
+            ctx.stroke()
+        if tall:
+            pass
+        elif end:
             text(ctx, f"{len(levels)} / {len(levels)} ?", cx, cy + 52, 145, col=(1, 1, 1), outline=10)
         else:
             text(ctx, f"{val:05.2f}", cx, cy + 60, 165, col=(0.3, 1, 0.4) if hit else (1, 1, 1),
@@ -126,7 +146,7 @@ def make(out, seed=1, **opts):
     return {
         "length_s": round(dur, 1),
         "lang": lang,
-        "params": {"targets": targets, "level_t": level_t, "lang": lang, "speeds": [round(L["speed"], 3) for L in levels],
+        "params": {"targets": targets, "level_t": level_t, "lang": lang, **({"look": look} if look != "watch" else {}), "speeds": [round(L["speed"], 3) for L in levels],
                    "hit_frames": [round(L["start"] * fps) + L["n"] for L in levels]},
         "title": rng.choice(TITLES_HI if lang == "hi" else TITLES).format(last=f"{targets[-1]:.2f}", n=len(levels)),
         "tags": ["stop the timer", "stopwatch challenge", "reaction test", "pause challenge", "levels",

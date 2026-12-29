@@ -3,7 +3,7 @@ for exactly one frame. Ends where it starts so it loops."""
 import math
 import random
 
-from .. import sound
+from .. import sound, stopwatch3d
 from ..canvas import Video, bg, hsv, rrect, text, W, H
 
 TITLES = [
@@ -70,7 +70,7 @@ def make(out, seed=1, **opts):
     lang = opts.get("lang", "en")
     S = STR[lang]
     fps = 30
-    look = opts.get("look", "watch")            # watch = round stopwatch, led = digital panel (added 12-27)
+    look = opts.get("look", "watch")            # watch = round stopwatch, led = digital panel (added 12-27), 3d = the owner's model (12-29)
     speed = float(opts.get("speed", 1.35))      # timer seconds per real second
     run = float(opts.get("run", 8.0))           # real seconds of counting
     down = str(opts.get("down", "0")) not in ("0", "", "false")
@@ -97,6 +97,8 @@ def make(out, seed=1, **opts):
         target = rng.choice(candidates)
     end_value = 0.0 if down else run * speed
     hue = rng.random()
+    if look == "3d":
+        hue = stopwatch3d.hue(hue)
     dur = run + 1.6         # end card: comment ask + follow line, long enough to read
 
     mix = sound.Mix(dur)
@@ -120,17 +122,23 @@ def make(out, seed=1, **opts):
             val = min(end_value, round(t * speed, 2)) if t < run else end_value
         bg(ctx, (0.03, 0.03, 0.06))
         end = t >= run
-        text(ctx, S["ask"] if end else S["head"], W / 2, 330, 76, col=(1, 0.85, 0.2) if end else (1, 1, 1),
-             outline=8)
-        text(ctx, f"{target:.2f}", W / 2, 520, 190, col=acc, outline=12)
+        tall = look == "3d"                     # the 3D watch is taller, so its header sits higher
+        text(ctx, S["ask"] if end else S["head"], W / 2, 215 if tall else 330, 76,
+             col=(1, 0.85, 0.2) if end else (1, 1, 1), outline=8)
+        if not tall:
+            text(ctx, f"{target:.2f}", W / 2, 520, 190, col=acc, outline=12)
+        elif not end:
+            text(ctx, f"{target:.2f}", W / 2, 385, 180, col=acc, outline=12)
         if end:
-            text(ctx, S["follow"], W / 2, 625, 46, col=(0.85, 0.85, 0.9), outline=4)
+            text(ctx, S["follow"], W / 2, 295 if tall else 625, 46, col=(0.85, 0.85, 0.9), outline=4)
         # stopwatch face
         cx, cy, R = W / 2, 1030, 330
         hit = abs(val - target) < 1e-6
         col = (0.3, 1, 0.4) if hit else (1, 1, 1)
         if look == "led":
             _led(ctx, val, col if hit else (1, 0.6, 0.12))      # amber digits, green only on the hit
+        elif look == "3d":
+            stopwatch3d.draw(ctx, val, acc, hit, pressed=run <= t < run + 0.25)
         else:
             ctx.new_path()
             ctx.arc(cx, cy, R, 0, 2 * math.pi)
