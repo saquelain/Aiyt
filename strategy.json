@@ -13,12 +13,12 @@
     {
       "format": "stop_timer",
       "count": 2,
-      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch or led), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): 3d early, led late."
+      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (led; half of the watch-look timers get 0-1 views, 12-30), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): 3d early, led late. Batch 2 (12-30): led early, 3d late."
     },
     {
       "format": "stop_levels",
       "count": 2,
-      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): flat early, 3d late."
+      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): flat early, 3d late. Batch 2 (12-30): 3d early, flat late."
     },
     {
       "format": "rps_underdog",
@@ -48,7 +48,7 @@
     {
       "format": "new",
       "count": 1,
-      "what": "Something new each day: a new format or a big variation. Research the winners first (LEARNINGS.md Rule 49)"
+      "what": "Something new each day: a new format or a big variation. Until about 01-02 use pause_reveal (themes luck, country, month are used; add new outcomes and a new ball/scene each time), first read on 12-31. If it beats the stopwatch median, make evergreen themes. Research the winners first (LEARNINGS.md Rules 49 and 53: run the 'pause challenge' trend query every run)"
     }
   ],
   "publish_times_utc": [
