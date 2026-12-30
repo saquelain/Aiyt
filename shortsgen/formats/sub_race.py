@@ -70,7 +70,9 @@ OBST = {
     "pendulum": dict(parts=[(0.05, 0.47, 0.035, -math.pi / 2), (0.62, 0.62, 0.15, -math.pi / 2), (0, 0, 0.07, 0)],
                      reach=0.78, inst="tongue"),
 }
-KICK, MIN_UP_MOVING = 3.2, 0.2
+# A bumper sends a marble off at least KICK, bounces with BUMP_E and pushes it BUMP_SIDE sideways (12-30: an added
+# 3.2 m/s kick shot marbles ~2 m up into the row above, again and again: a pinball trap). Moving parts hop less.
+KICK, BUMP_E, BUMP_SIDE, MIN_UP_MOVING = 2.2, 0.55, 1.2, 0.2
 STRETCH, OBST_P = (2, 4), 1.0                 # instrument rows between obstacle blocks; how often a block comes                 # a bumper adds 3.2 m/s; moving parts hop marbles less than pieces
 MEDAL = [(1.0, 0.8, 0.25), (0.8, 0.83, 0.88), (0.86, 0.55, 0.3)]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -122,47 +124,57 @@ def _obstacles(rng, y, kind):
         kw.setdefault("s", 1.0)
         o.append(kw)
     sp = lambda lo, hi: rng.choice((-1, 1)) * rng.uniform(lo, hi)
-    if kind == "wheel":
-        cy = y - 0.65 - 0.56
-        add(type="wheel", cx=rng.uniform(-0.4, 0.4), cy=cy, th0=rng.uniform(0, 1), om=sp(1.4, 2.2))
-        return o, cy - 0.56 - 0.65
-    if kind == "wheels":                                         # two smaller wheels turning opposite ways
-        s_, om = 0.78, sp(1.6, 2.3)
-        cy = y - 0.6 - 0.56 * s_
+    # sizes (12-30, the owner: "make the obstacles bigger so more marbles hit them"); every x range below keeps
+    # a gap of >= 0.33 m (a marble and a bit) between a moving part's reach and the rails or the other obstacle
+    if kind == "wheel":                                          # 1.6 m across: more than half the board
+        s_ = 1.45
+        r = 0.56 * s_
+        cy = y - 0.65 - r
+        add(type="wheel", cx=rng.uniform(-0.3, 0.3), cy=cy, th0=rng.uniform(0, 1), om=sp(1.2, 1.9), s=s_)
+        return o, cy - r - 0.65
+    if kind == "wheels":                                         # two wheels turning opposite ways
+        s_, om = 0.85, sp(1.5, 2.2)
+        r = 0.56 * s_
+        cy = y - 0.6 - r
         for side in (-1, 1):
-            add(type="wheel", cx=side * 0.66, cy=cy + rng.uniform(-0.05, 0.05), th0=rng.uniform(0, 1), om=side * om, s=s_)
-        return o, cy - 0.56 * s_ - 0.65
+            add(type="wheel", cx=side * 0.645, cy=cy + rng.uniform(-0.05, 0.05), th0=rng.uniform(0, 1), om=side * om, s=s_)
+        return o, cy - r - 0.65
     if kind == "spinner":
-        cy = y - 0.65 - 0.65
-        add(type="spinner", cx=rng.uniform(-0.35, 0.35), cy=cy, th0=rng.uniform(0, 3), om=sp(2.0, 2.8))
-        return o, cy - 0.65 - 0.65
-    if kind == "spinners":                                       # two short spinners, one above the other's side
-        s_ = 0.72
-        cy = y - 0.6 - 0.65 * s_
+        s_ = 1.4
+        r = 0.65 * s_
+        cy = y - 0.65 - r
+        add(type="spinner", cx=rng.uniform(-0.2, 0.2), cy=cy, th0=rng.uniform(0, 3), om=sp(1.7, 2.4), s=s_)
+        return o, cy - r - 0.65
+    if kind == "spinners":                                       # two spinners, one below the other's side
+        s_ = 0.85
+        r = 0.65 * s_
+        cy = y - 0.6 - r
         side = rng.choice((-1, 1))
-        add(type="spinner", cx=side * 0.62, cy=cy, th0=rng.uniform(0, 3), om=sp(2.2, 3.0), s=s_)
-        cy2 = cy - 1.1
-        add(type="spinner", cx=-side * 0.62, cy=cy2, th0=rng.uniform(0, 3), om=sp(2.2, 3.0), s=s_)
-        return o, cy2 - 0.65 * s_ - 0.65
-    if kind == "pendulum":
+        add(type="spinner", cx=side * 0.56, cy=cy, th0=rng.uniform(0, 3), om=sp(2.0, 2.8), s=s_)
+        cy2 = cy - 1.15
+        add(type="spinner", cx=-side * 0.56, cy=cy2, th0=rng.uniform(0, 3), om=sp(2.0, 2.8), s=s_)
+        return o, cy2 - r - 0.65
+    if kind == "pendulum":                                       # 0.84 m arm, 0.4 m bob
+        s_ = 1.35
         cy = y - 0.6
-        add(type="pendulum", cx=rng.uniform(-0.45, 0.45), cy=cy, A=rng.uniform(0.85, 1.05), w=math.tau / rng.uniform(1.35, 1.6),
-            ph=rng.uniform(0, math.tau))
-        return o, cy - 0.78 - 0.65
-    if kind == "pendulums":                                      # two swinging together (in step: always 1 m apart)
-        cy, A, w, ph = y - 0.6, rng.uniform(0.7, 0.8), math.tau / rng.uniform(1.35, 1.6), rng.uniform(0, math.tau)
+        add(type="pendulum", cx=rng.uniform(-0.2, 0.2), cy=cy, A=rng.uniform(0.85, 1.0), w=math.tau / rng.uniform(1.55, 1.85),
+            ph=rng.uniform(0, math.tau), s=s_)
+        return o, cy - 0.78 * s_ - 0.65
+    if kind == "pendulums":                                      # two swinging together (in step: always 0.94 m apart)
+        s_ = 1.15
+        cy, A, w, ph = y - 0.6, rng.uniform(0.6, 0.65), math.tau / rng.uniform(1.45, 1.7), rng.uniform(0, math.tau)
         for side in (-1, 1):
-            add(type="pendulum", cx=side * 0.5, cy=cy, A=A, w=w, ph=ph)
-        return o, cy - 0.78 - 0.65
-    # bumpers: a row of three, then two between them (or the other way round), like a pinball table
-    first = rng.choice((3, 2))
-    yy = y - 0.5
-    for r, k in enumerate((first, 5 - first)):
-        xs = [-0.95, 0, 0.95] if k == 3 else [-0.48, 0.48]
+            add(type="pendulum", cx=side * 0.47, cy=cy, A=A, w=w, ph=ph, s=s_)
+        return o, cy - 0.78 * s_ - 0.65
+    # bumpers, like a pinball table: rows of 2, 1, 2. Every gap between bumpers or to a rail is >= 0.45 m: a gap
+    # just wider than a marble (0.3 m) traps it, kicked from side to side (12-30, the bigger bumpers in rows of 3)
+    s_ = 1.45
+    yy = y - 0.55
+    for xs in ((-0.62, 0.62), (0.0,), (-0.62, 0.62)):
         for x in xs:
-            add(type="bumper", cx=x + rng.uniform(-0.07, 0.07), cy=yy - rng.uniform(-0.04, 0.04))
-        yy -= 0.58
-    return o, yy + 0.58 - 0.17 - 0.5
+            add(type="bumper", cx=x + rng.uniform(-0.04, 0.04), cy=yy - rng.uniform(-0.04, 0.04), s=s_)
+        yy -= 0.7
+    return o, yy + 0.7 - 0.17 * s_ - 0.55
 
 
 def _course(rng, length=60.0):
@@ -330,8 +342,13 @@ def _simulate(n, seed, max_t, finish=None):
                         vn = rx * ux + ry * uy
                         if vn < 0:
                             tx, ty = rx - vn * ux, ry - vn * uy
-                            up = max(-vn * E, 0) + KICK if q_kick[k] else max(-vn * E, MIN_UP_MOVING)
-                            vel[i] = (sx + tx * SLIP + ux * up, sy + ty * SLIP + uy * up)
+                            if q_kick[k]:                        # bumper: a sure kick, soft bounce, pushed aside
+                                up = max(-vn * BUMP_E, KICK)
+                                side = math.copysign(BUMP_SIDE, ux if abs(ux) > 1e-3 else rng.choice((-1, 1)))
+                                vel[i] = (tx * SLIP + ux * up + side, ty * SLIP + uy * up)
+                            else:
+                                up = max(-vn * E, MIN_UP_MOVING)
+                                vel[i] = (sx + tx * SLIP + ux * up, sy + ty * SLIP + uy * up)
                             if -vn >= SOUND_V or q_kick[k]:
                                 fhits.append((t, int(q_f[k]), float(max(-vn, 2.0 if q_kick[k] else 0)), i,
                                               float(pos[i, 0] - ux * R), float(pos[i, 1] - uy * R)))
@@ -428,11 +445,11 @@ def _camera(sim, n):
 def _overlap(sim, n):
     """How deep (m) any racing marble sinks into a moving obstacle on any frame. 12-30: the obstacles had no
     collisions inside their blocks (the instrument check skipped the step when no instrument was near), and
-    marbles went straight through them. make() refuses a race over 5 cm."""
+    marbles went straight through them. make() refuses a race over 3 cm (real contacts stay under 1 cm)."""
     F, done, worst = sim["F"], sim["done"], 0.0
     parts = [(k, q[0] * f["s"], q[1] * f["s"], q[2] * f["s"], q[3]) for k, f in enumerate(F) for q in OBST[f["type"]]["parts"]]
     for fi, fr in enumerate(sim["frames"]):
-        t = fi / FPS
+        t = (fi + 1) / FPS                                       # frames[k] is the state after step k + 1
         live = np.array([not (i in done and done[i] <= t) for i in range(n)])
         if not live.any():
             break
@@ -555,7 +572,7 @@ def make(out, seed=1, **opts):
         raise SystemExit("sub_race: no course finished; try another seed")
     _, sim, sub, changes, corr = best
     deep = _overlap(sim, n)
-    if deep > 0.05:
+    if deep > 0.03:
         raise SystemExit(f"sub_race: a marble goes {deep * 100:.0f} cm into an obstacle: the collisions are broken")
     P, frames, vels, done, finish = sim["P"], sim["frames"], sim["vels"], sim["done"], sim["finish"]
     rank = sorted(done, key=done.get)
