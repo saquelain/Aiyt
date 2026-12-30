@@ -7,7 +7,10 @@ animals tosses the New Year ball up and it is the 0 of the year for 2 frames per
 
 Physics: one gravity for every toss. The ball is always at the 0's height at the same two moments of a
 toss (going up, coming down); each toss is aimed so that one of the two is exactly in the slot,
-alternating, which makes the catch points repeat with period 2 and the loop seamless."""
+alternating, which makes the catch points repeat with period 2 and the loop seamless.
+
+12-30: the first set (bulb digits on a stand, clock, badge, skyline) was too close to the reference and was
+replaced before anything aired: foil-balloon digits on strings, snowy mountains, no clock, no badge."""
 import math
 import random
 
@@ -33,11 +36,11 @@ MONTHS = [(m, str(i + 1), h) for i, (m, h) in enumerate(zip(
     "JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER".split(),
     (0.55, 0.95, 0.35, 0.8, 0.42, 0.12, 0.02, 0.08, 0.6, 0.06, 0.75, 0.5)))]
 THEMES = {
-    "luck": dict(items=LUCK, ask="What will 2027 bring you?", got="Your 2027 brings", pill="PAUSE CHALLENGE",
+    "luck": dict(items=LUCK, ask="What will 2027 bring you?", got="Your 2027 brings", 
                  title="Pause on 2027 🎆 What will your year bring?"),
-    "country": dict(items=COUNTRIES, ask="Which country will you get?", got="You got", pill="PAUSE CHALLENGE",
+    "country": dict(items=COUNTRIES, ask="Which country will you get?", got="You got", 
                     title="Pause on 2027 🌍 Which country will you get?"),
-    "month": dict(items=MONTHS, ask="Which is your lucky month?", got="Your lucky month is", pill="PAUSE CHALLENGE",
+    "month": dict(items=MONTHS, ask="Which is your lucky month?", got="Your lucky month is", 
                   title="Pause on 2027 🍀 Which month is your lucky one?"),
 }
 
@@ -190,7 +193,7 @@ def _ball(ctx, x, y, a, hit, item, theme):
 
 
 def _digit(ctx, ch, cx, cy, lit, f):
-    """A marquee digit: a fat rounded stroke with bulbs along its centre line, 224 high."""
+    """A foil-balloon digit: a fat rounded stroke with a broken shine line, 224 high."""
     def path():
         ctx.new_path()
         if ch == "2":
@@ -211,11 +214,13 @@ def _digit(ctx, ch, cx, cy, lit, f):
     for w, c in ((76, INK), (58, (0.85, 0.42, 0.02) if lit else (0.17, 0.19, 0.42)),
                  (46, (1, 0.76, 0.12) if lit else (0.25, 0.28, 0.56))):
         path(); ctx.set_line_width(w); ctx.set_source_rgb(*c); ctx.stroke()
+    ctx.translate(-9, -11)                       # foil shine
     path()
-    ctx.set_line_width(13)
-    ctx.set_dash([0, 27])
-    ctx.set_source_rgb(*((1, 1, 0.88) if lit else (0.42, 0.47, 0.78)))
+    ctx.set_line_width(9)
+    ctx.set_dash([46, 38, 10, 60])
+    ctx.set_source_rgba(1, 1, 1, 0.85 if lit else 0.22)
     ctx.stroke()
+    ctx.set_dash([])
     ctx.restore()
 
 
@@ -438,8 +443,7 @@ def make(out, seed=1, **opts):
 
     stars = [(rng.uniform(0, W), rng.uniform(0, 1100), rng.uniform(1.2, 3.4)) for _ in range(110)]
     confetti = [(rng.uniform(0, W), rng.uniform(0, 1750), rng.random(), rng.uniform(0, 3.1)) for _ in range(120)]
-    sky = [(i * 72 - 10, rng.uniform(90, 300), rng.uniform(60, 92)) for i in range(16)]
-    windows = [[(rng.random() < 0.4) for _ in range(40)] for _ in sky]
+    peaks = [(rng.uniform(-60, 60) + 270 * i, rng.uniform(250, 420), rng.uniform(230, 330)) for i in range(5)]
     cast = ANIMALS[:]
     rng.shuffle(cast)
     # the ball is caught by two front animals: put one under each catch point
@@ -465,29 +469,23 @@ def make(out, seed=1, **opts):
         if lit:
             for q, (fx, fy, r) in enumerate(((120, 560, 110), (965, 545, 125), (90, 1010, 95), (1000, 1010, 100), (540, 560, 70))):
                 _firework(ctx, fx, fy, r, hue + 0.35 + 0.17 * q)
-        for (x, h, w), win in zip(sky, windows):                          # skyline
-            y = 1330 - h
-            ctx.rectangle(x, y, w, 700)
-            ctx.set_source_rgb(*(hsv(hue + 0.08, 0.6, 0.62) if lit else [c * 0.68 for c in night[1]]))
-            ctx.fill()
-            for i, on in enumerate(win):
-                wy = y + 18 + (i // 3) * 30
-                if (on or lit) and wy < 1300:
-                    ctx.rectangle(x + 12 + (i % 3) * (w - 24) / 3, wy, 12, 15)
-                    ctx.set_source_rgba(1, 0.88, 0.45, 0.95 if lit else 0.35)
-                    ctx.fill()
-        # the year sign: stand, clock, digits, the empty 0
-        for x in (170, W - 170):
-            ctx.rectangle(x - 13, 905, 26, 520)
-            ctx.set_source_rgb(*INK)
-            ctx.fill()
-        rrect(ctx, 96, 896, W - 192, 44, 22)
-        ctx.set_source_rgb(*INK); ctx.fill()
-        rrect(ctx, 104, 903, W - 208, 30, 15)
-        ctx.set_source_rgb(*((0.72, 0.2, 0.55) if lit else (0.2, 0.18, 0.42))); ctx.fill()
-        for i in range(26):
-            on = lit or (i + f // 6) % 3 == 0
-            circle(ctx, 128 + i * 33, 918, 6.5, (1, 0.95, 0.7) if on else (0.36, 0.36, 0.62))
+        for (px, ph, pw), tone in zip(peaks, (0.8, 1.0, 0.9, 0.75, 1.0)):   # snowy mountains
+            y0 = 1420
+            base = hsv(hue + 0.06, 0.5, 0.62 * tone) if lit else [c * (0.62 + 0.25 * tone) for c in night[1]]
+            ctx.move_to(px - pw, y0); ctx.line_to(px, y0 - ph); ctx.line_to(px + pw, y0); ctx.close_path()
+            ctx.set_source_rgb(*base); ctx.fill()
+            q = 0.3
+            ctx.move_to(px, y0 - ph)
+            for k, (u, dn) in enumerate(((-q, q), (-q * .5, q * .72), (0, q * 1.1), (q * .5, q * .72), (q, q))):
+                ctx.line_to(px + u * pw, y0 - ph + dn * ph)
+            ctx.close_path()
+            ctx.set_source_rgb(*((1, 1, 1) if lit else [c * 0.5 + 0.22 for c in night[1]])); ctx.fill()
+        for x in xs[:1] + xs[2:]:                    # balloon strings, held by the crowd
+            ctx.move_to(x, SLOT_Y + 120)
+            ctx.curve_to(x + 26, 1010, x - 30, 1150, x + (W / 2 - x) * 0.12, 1420)
+            ctx.set_line_width(5)
+            ctx.set_source_rgba(1, 1, 1, 0.9 if lit else 0.35)
+            ctx.stroke()
         for ch, x in (("2", xs[0]), ("2", xs[2]), ("7", xs[3])):
             _digit(ctx, ch, x, SLOT_Y, lit, f)
         if not lit:
@@ -500,11 +498,6 @@ def make(out, seed=1, **opts):
             ctx.set_source_rgb(*GOLD)
             ctx.stroke()
             ctx.set_dash([])
-        rrect(ctx, W / 2 - 170, 956, 340, 92, 18)
-        ctx.set_source_rgb(0.03, 0.02, 0.06); ctx.fill_preserve()
-        ctx.set_line_width(7); ctx.set_source_rgb(*INK); ctx.stroke()
-        text(ctx, "00:00:00" if lit else "23:59:59", W / 2, 1022, 56,
-             col=(0.35, 1, 0.45) if lit else (1, 0.25, 0.25), font="DejaVu Sans Mono")
 
         # crowd
         look = (bx, by)
@@ -544,8 +537,8 @@ def make(out, seed=1, **opts):
             ctx.fill()
         if lit:
             for x, y, h, a in confetti:
-                if 600 < y < 900 or 1180 < y < 1330 or (940 < y < 1060 and 350 < x < 730):
-                    continue                      # keep the year, clock and flags clear
+                if 600 < y < 900 or 1180 < y < 1330:
+                    continue                      # keep the year and flags clear
                 ctx.save(); ctx.translate(x, y); ctx.rotate(a)
                 ctx.rectangle(-9, -5, 18, 10)
                 ctx.set_source_rgb(*hsv(h, 0.6, 1)); ctx.fill(); ctx.restore()
@@ -557,17 +550,12 @@ def make(out, seed=1, **opts):
         _ball(ctx, bx, by, f * 0.13, lit, item, theme)
 
         # caption
-        label = f"{ti + 1} OF {n}" if lit else T["pill"]
-        rrect(ctx, W / 2 - 200, 178, 400, 62, 31)
-        ctx.set_source_rgb(*INK); ctx.fill_preserve()
-        ctx.set_line_width(4); ctx.set_source_rgb(*GOLD); ctx.stroke()
-        text(ctx, label, W / 2, 222, 34, col=GOLD, max_w=360)
         if lit:
-            text(ctx, T["got"], W / 2, 312, 52, outline=12, outline_col=INK)
+            text(ctx, T["got"], W / 2, 290, 56, outline=12, outline_col=INK)
             text(ctx, item[0] + "!", W / 2, 432, 118, col=(1, 0.93, 0.3), outline=20, outline_col=INK, max_w=W - 170)
         else:
-            text(ctx, "Pause on 2027", W / 2, 340, 104, outline=14, outline_col=INK, max_w=W - 150)
-            text(ctx, T["ask"], W / 2, 424, 50, col=(0.88, 0.91, 1), outline=8, outline_col=INK, max_w=W - 170)
+            text(ctx, "Pause when it's 2027", W / 2, 290, 86, outline=14, outline_col=INK, max_w=W - 130)
+            text(ctx, T["ask"], W / 2, 385, 54, col=GOLD, outline=8, outline_col=INK, max_w=W - 170)
         v.emit()
     v.close()
     return {

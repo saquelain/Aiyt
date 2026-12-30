@@ -87,6 +87,8 @@ Read this before every run. Add to it after every run.
 53. **Do the outside check before a season peaks, and search for the season itself (12-30).** "Pause on 2027, which language will you get?" went up on 12-23 and had 29M views by 12-30, with copies by channels under 5k subscribers at 0.3-1.2M. It is our own niche (pause challenges), and we found it a week late because the 12-28 research searched our formats, not "2027" or "pause challenge". Run the trend query (`pause challenge`, plus the next holiday) in **every** daily run; it costs 3 searches.
 54. `videos.list` right after `videos.update` can return the old `publishAt` (12-30: both moves looked undone, a second read a minute later showed them). Read again before moving anything twice.
 55. `mega_rings` needs about 25 s for 2,000 rings; `n=3000` never escapes within the time limit. Use 1,500-2,100, or raise `target`.
+56. **Compare a new format with its reference side by side before uploading, and look for what is copied, not only for what is missing (12-30).** `pause_reveal`'s first set (bulb-lit year on a stand, 23:59:59 clock, top badge, city crowd) was nearly the 29M video's set, while the notes called it our own. Caught when the owner asked for links; all three were replaced before airing. Take the mechanic and pacing, never the set.
+57. **Owner, 12-30: always give the links.** For every Short built from a reference: our link, the reference link, and what differs, in the report and in the final message, so the owner can compare.
 
 ## Baseline (before this pipeline)
 
@@ -348,11 +350,11 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D30-5 | stop_levels | 12-31 06:00 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test, `look=3d`**, 2.99/5.99/8.99 (D11-1's 12.9k combo), 11.2s; later slot; scheduled |
 | D30-8 | mega_rings | 12-31 07:45 | Can it escape all 2027 rings? 😳🎆 | | | **NEW format (daily new slot), New Year**: one ball, 2,027 thin rings, out in 24.4 s, 27.4s; scheduled |
 | D30-9 | rps_underdog | 12-31 08:45 | Rock Paper Scissors: 1 Paper vs 44 Pieces 📄 | | | first rps_underdog, paper wins after being down to 8 against 36 rocks, 21.3s; fills the ai_learns slot; scheduled |
-| D31-3 | pause_reveal | 12-30 13:30 | Pause on 2027 🎆 What will your year bring? | | | **NEW format, from outside research** ("Pause on 2027, which language" 29M): `theme=luck`, 8 outcomes, mirror ball, 6.1s loop; took D28-9's slot; scheduled |
-| D31-8 | pause_reveal | 12-30 17:30 | Pause on 2027 🌍 Which country will you get? | | | `theme=country`, globe ball, 8 countries incl. India, 6.1s loop; took D29-12's slot; scheduled |
+| D31-11 | pause_reveal | 12-30 13:30 | Pause on 2027 🎆 What will your year bring? | | | **NEW format, from outside research** ("Pause on 2027, which language" 29M): `theme=luck`, 8 outcomes, mirror ball, 6.1s loop; took D28-9's slot; scheduled | (replaced D31-3, withdrawn before airing)
+| D31-12 | pause_reveal | 12-30 17:30 | Pause on 2027 🌍 Which country will you get? | | | `theme=country`, globe ball, 8 countries incl. India, 6.1s loop; took D29-12's slot; scheduled | (replaced D31-8, withdrawn before airing)
 | D31-1 | stop_timer | 12-31 09:30 | Only 1 in 1000 can stop at 5.99 ⏱️ | | | **3D test batch 2, flat (led)**, 0.9×, 9.9s; earlier slot; scheduled |
 | D31-2 | stop_levels | 12-31 11:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test batch 2, `look=3d`**, 1.99/4.99/6.99, 11.2s; earlier slot; scheduled |
-| D31-10 | pause_reveal | 12-31 15:30 | Pause on 2027 🍀 Which month is your lucky one? | | | `theme=month`, full-moon ball, 12 outcomes, 9.2s loop; New Year's Eve 21:00 IST; scheduled |
+| D31-13 | pause_reveal | 12-31 15:30 | Pause on 2027 🍀 Which month is your lucky one? | | | `theme=month`, full-moon ball, 12 outcomes, 9.2s loop; New Year's Eve 21:00 IST; scheduled | (replaced D31-10, withdrawn before airing)
 | D31-6 | stop_levels | 01-01 01:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test batch 2, flat (watch)**, 3.99/5.99/7.99, 11.2s; later slot; scheduled |
 | D31-4 | marble_music | 01-01 03:30 | 5 melodies everyone knows 🎵 can you name them all? | | | Blender, seed 31, warm stone wall (new); Twinkle, Ode to Joy, Brahms, Mountain King, Für Elise, 30.4s; 2h56 with other renders running; scheduled |
 | D31-5 | stop_timer | 01-01 06:00 | Only 1 in 1000 can stop at 4.99 ⏱️ | | | **3D test batch 2, `look=3d`** (teal), 0.75×, 9.9s; later slot; scheduled |
