@@ -110,7 +110,7 @@ def cmd_upload(a):
 
 def cmd_stats(a):
     from shortsgen import yt
-    rows = [r for r in load_jsonl(MANIFEST) if r.get("video_id")]
+    rows = [r for r in load_jsonl(MANIFEST) if r.get("video_id") and r.get("publish_at")]  # withdrawn rows have none
     if not rows:
         sys.exit("nothing uploaded yet")
     s = yt.stats([r["video_id"] for r in rows])
@@ -133,7 +133,7 @@ def latest_stats():
 
 
 def cmd_report(a):
-    rows = [r for r in load_jsonl(MANIFEST) if r.get("video_id")]
+    rows = [r for r in load_jsonl(MANIFEST) if r.get("video_id") and r.get("publish_at")]  # withdrawn rows have none
     last = latest_stats()
     t = now()
     print(f"{'exp':8} {'format':12} {'age_h':>6} {'views':>6} {'likes':>5} {'v/h':>6}  title")
@@ -167,6 +167,8 @@ def cmd_plan(a):
     rewards = {f: [] for f in active}
     for r in load_jsonl(MANIFEST):
         s = last.get(r["exp"])
+        if r.get("withdrawn") or not r.get("publish_at"):   # never aired: its 0 views say nothing about the format
+            continue
         if r.get("video_id") and s and r["format"] in rewards and s.get("views") is not None:
             if (t - parse(r["publish_at"])).total_seconds() / 3600 >= min_age:
                 v = s["views"]
