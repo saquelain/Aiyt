@@ -299,13 +299,21 @@ def cmd_replies(a):
     from shortsgen import yt
     api = yt.api()
     me = api.channels().list(part="id", mine=True).execute()["items"][0]["id"]
-    rows = [r for r in load_jsonl(MANIFEST) if r.get("format") == "marble_music" and r.get("video_id")
-            and (r.get("params") or {}).get("mode") == "guess"]
+    import datetime
+    import re
+    from shortsgen.subs import JOIN
+    since = (datetime.datetime.utcnow() - datetime.timedelta(days=14)).strftime("%Y-%m-%d")
+    # guess Shorts (every comment gets an answer) and, for the subscriber race, every Short of the last
+    # 14 days (a comment that says JOIN gets "you're in")
+    rows = [r for r in load_jsonl(MANIFEST) if r.get("video_id") and not r.get("withdrawn") and (
+        (r.get("format") == "marble_music" and (r.get("params") or {}).get("mode") == "guess")
+        or (r.get("publish_at") or r.get("made_at") or "") >= since)]
     if a.exp:
         rows = [r for r in rows if r["exp"] == a.exp]
     sent = seen = 0
     for r in rows:
-        answer = r["params"]["songs"][0]
+        guess = r.get("format") == "marble_music" and (r.get("params") or {}).get("mode") == "guess"
+        answer = r["params"]["songs"][0] if guess else None
         req = api.commentThreads().list(part="snippet,replies", videoId=r["video_id"], maxResults=100, textFormat="plainText")
         while req is not None and sent < a.max:
             try:
@@ -328,7 +336,12 @@ def cmd_replies(a):
                 seen += 1
                 if "http" in text or "www." in text or len(text) > 400:
                     continue
-                rep = reply_for(answer, text, it["id"])
+                if re.search(JOIN, text, re.I):
+                    rep = "You're in the next subscriber race! 🏁 Watch for your picture"
+                elif guess:
+                    rep = reply_for(answer, text, it["id"])
+                else:
+                    continue
                 if not rep:
                     continue
                 print(f"{r['exp']:7} {text[:70]!r:74} -> {rep}")
@@ -339,7 +352,7 @@ def cmd_replies(a):
                     break
             req = api.commentThreads().list_next(req, res)
     print(f"{'would send' if a.dry else 'sent'} {sent} repl{'y' if sent == 1 else 'ies'} "
-          f"({seen} new comment(s) on {len(rows)} 'name this song' Short(s))")
+          f"({seen} new comment(s) on {len(rows)} Short(s))")
 
 
 def main():
