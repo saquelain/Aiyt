@@ -289,26 +289,25 @@ def _simulate(n, seed, max_t, finish=None):
                         continue
                     x, y = pos[i]
                     near = np.where(np.abs(pmid - y) < 0.7)[0]
-                    if not len(near):
-                        continue
-                    tt = np.clip(((x - ax[near]) * dx[near] + (y - ay[near]) * dy[near]) / dd[near], 0, 1)
-                    qx, qy = ax[near] + dx[near] * tt, ay[near] + dy[near] * tt
-                    dist = np.hypot(x - qx, y - qy)
-                    gap = dist - ph[near] - R
-                    j = int(np.argmin(gap))
-                    if gap[j] < 0:
-                        k = near[j]
-                        dl = dist[j] or 1e-9
-                        ux, uy = (x - qx[j]) / dl, (y - qy[j]) / dl
-                        pos[i] = (qx[j] + ux * (ph[k] + R + 1e-5), qy[j] + uy * (ph[k] + R + 1e-5))
-                        vn = vel[i, 0] * ux + vel[i, 1] * uy
-                        if vn < 0:
-                            tx, ty = vel[i, 0] - vn * ux, vel[i, 1] - vn * uy
-                            up = max(-vn * E, MIN_UP)
-                            vel[i] = (tx * SLIP + ux * up, ty * SLIP + uy * up)
-                            if -vn >= SOUND_V:
-                                hits.append((t, int(k), float(-vn), i, float(pos[i, 0] - ux * R),
-                                             float(pos[i, 1] - uy * R)))
+                    if len(near):                                    # instruments (none inside an obstacle block)
+                        tt = np.clip(((x - ax[near]) * dx[near] + (y - ay[near]) * dy[near]) / dd[near], 0, 1)
+                        qx, qy = ax[near] + dx[near] * tt, ay[near] + dy[near] * tt
+                        dist = np.hypot(x - qx, y - qy)
+                        gap = dist - ph[near] - R
+                        j = int(np.argmin(gap))
+                        if gap[j] < 0:
+                            k = near[j]
+                            dl = dist[j] or 1e-9
+                            ux, uy = (x - qx[j]) / dl, (y - qy[j]) / dl
+                            pos[i] = (qx[j] + ux * (ph[k] + R + 1e-5), qy[j] + uy * (ph[k] + R + 1e-5))
+                            vn = vel[i, 0] * ux + vel[i, 1] * uy
+                            if vn < 0:
+                                tx, ty = vel[i, 0] - vn * ux, vel[i, 1] - vn * uy
+                                up = max(-vn * E, MIN_UP)
+                                vel[i] = (tx * SLIP + ux * up, ty * SLIP + uy * up)
+                                if -vn >= SOUND_V:
+                                    hits.append((t, int(k), float(-vn), i, float(pos[i, 0] - ux * R),
+                                                 float(pos[i, 1] - uy * R)))
                     if not parts:
                         continue
                     x, y = pos[i]
@@ -426,6 +425,29 @@ def _camera(sim, n):
     return out
 
 
+def _overlap(sim, n):
+    """How deep (m) any racing marble sinks into a moving obstacle on any frame. 12-30: the obstacles had no
+    collisions inside their blocks (the instrument check skipped the step when no instrument was near), and
+    marbles went straight through them. make() refuses a race over 5 cm."""
+    F, done, worst = sim["F"], sim["done"], 0.0
+    parts = [(k, q[0] * f["s"], q[1] * f["s"], q[2] * f["s"], q[3]) for k, f in enumerate(F) for q in OBST[f["type"]]["parts"]]
+    for fi, fr in enumerate(sim["frames"]):
+        t = fi / FPS
+        live = np.array([not (i in done and done[i] <= t) for i in range(n)])
+        if not live.any():
+            break
+        th, _ = _angles(F, t * SLOW)
+        for k, u0, u1, h, off in parts:
+            f = F[k]
+            a = th[k] + off
+            c, s_ = math.cos(a), math.sin(a)
+            ax, ay, dx, dy = f["cx"] + c * u0, f["cy"] + s_ * u0, c * (u1 - u0), s_ * (u1 - u0)
+            tt = np.clip(((fr[:, 0] - ax) * dx + (fr[:, 1] - ay) * dy) / max(dx * dx + dy * dy, 1e-12), 0, 1)
+            d = np.hypot(fr[:, 0] - ax - dx * tt, fr[:, 1] - ay - dy * tt) - h - R
+            worst = max(worst, float(-d[live].min()))
+    return worst
+
+
 def _quality(sim, n):
     """Lead changes, how much the result follows the start spot (want ~0), racers on screen, stuck marbles."""
     rel = int(sim["release"] * FPS)
@@ -521,7 +543,7 @@ def make(out, seed=1, **opts):
         changes, corr = _quality(sim, n)
         d = sim["done"]
         rank = sorted(d, key=d.get)
-        score = (min(changes, 12) - 10 * abs(corr) - 2 * max(0, d[rank[1]] - d[rank[0]] - 3)
+        score = (min(changes, 12) - 10 * abs(corr) - 2 * max(0, d[rank[1]] - d[rank[0]] - 3) - 2 * max(0, d[rank[2]] - d[rank[1]] - 3)
                  - 20 * sim["stuck"] - 0.5 * abs(d[rank[2]] - target) + 4 * sim["crowd"])
         if opts.get("debug"):
             print(f"sub_race try {k}: lead changes {changes}, start->result corr {corr:+.2f}, stuck {sim['stuck']}, "
@@ -532,6 +554,9 @@ def make(out, seed=1, **opts):
     if best is None:
         raise SystemExit("sub_race: no course finished; try another seed")
     _, sim, sub, changes, corr = best
+    deep = _overlap(sim, n)
+    if deep > 0.05:
+        raise SystemExit(f"sub_race: a marble goes {deep * 100:.0f} cm into an obstacle: the collisions are broken")
     P, frames, vels, done, finish = sim["P"], sim["frames"], sim["vels"], sim["done"], sim["finish"]
     rank = sorted(done, key=done.get)
     t_end = len(frames) / FPS
@@ -704,7 +729,7 @@ def make(out, seed=1, **opts):
         "length_s": round((hi_f - lo_f) / FPS, 2),
         "params": {"racers": n, "sub": sub, "podium": top, "t_podium": round(done[rank[2]], 2),
                    "wall": WALL_NAMES[wall], "lead_changes": changes, "start_corr": round(corr, 2),
-                   "crowd": round(sim["crowd"], 1), "pieces": len(shown),
+                   "crowd": round(sim["crowd"], 1), "pieces": len(shown), "overlap_cm": round(deep * 100, 1),
                    "obstacles": dict(collections.Counter(F[k]["type"] for k in oshown)), "engine": "fallintune"},
         "title": rng.choice(TITLES).format(n=n),
         "description_extra": (f"{n} of our subscribers raced, each as a glass marble with their profile picture "
