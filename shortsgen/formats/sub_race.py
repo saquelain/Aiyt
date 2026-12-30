@@ -23,6 +23,7 @@ out/fallintune/ from the owner's artifact with the claude-artifacts read_file to
 Racers: every subscriber the API can list plus everyone who commented JOIN (`shortsgen/subs.py`).
 Look of the overlay: `_look.py` (one caption line with the drama, podium row under it, nothing over the race).
 """
+import collections
 import colorsys
 import json
 import math
@@ -51,6 +52,20 @@ WALL_NAMES = ("plaster", "tiles", "slate", "stone")
 PAD = (430, 0, 400, 0)                         # top, right, bottom, left: the race fills y 430..1520
 ROOM_Y0, ROOM_Y1 = PAD[0], H - PAD[2]
 HOLE = 2 * R + 2 * THICK * 0.735 + 0.05        # a gap any marble falls through
+# Moving obstacles (12-30, the owner: "like a spinning wheel ... detailed like these blender models"): modelled in
+# Blender by shortsgen/marble/assets/make_obstacles.py in the style of the owner's kit, loaded by race3d/race.js from
+# obstacles.glb. Sizes here are the models' (metres). Each part is a capsule from u0 to u1 along the obstacle's arm
+# at angle theta(t) + off around its pivot, h half thick. They move on a schedule (kinematic); a marble bounces off
+# with the game's rule taken relative to the moving surface, so paddles carry and fling marbles.
+OBST = {
+    "wheel": dict(parts=[(0.10, 0.495, 0.055, k * math.tau / 6) for k in range(6)] + [(0, 0, 0.11, 0)], reach=0.56,
+                  inst="xylo"),
+    "spinner": dict(parts=[(-0.58, 0.58, 0.06, 0), (0, 0, 0.11, 0)], reach=0.65, inst="glass"),
+    "bumper": dict(parts=[(0, 0, 0.168, 0)], reach=0.17, inst="bell"),
+    "pendulum": dict(parts=[(0.05, 0.47, 0.035, -math.pi / 2), (0.62, 0.62, 0.15, -math.pi / 2), (0, 0, 0.07, 0)],
+                     reach=0.78, inst="tongue"),
+}
+KICK, MIN_UP_MOVING = 3.2, 0.2                 # a bumper adds 3.2 m/s; moving parts hop marbles less than pieces
 MEDAL = [(1.0, 0.8, 0.25), (0.8, 0.83, 0.88), (0.86, 0.55, 0.3)]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = os.path.join(ROOT, "out", "fallintune")
@@ -91,15 +106,69 @@ def _edges(q):
     return q["x"] - w, q["x"] + w
 
 
+def _obstacles(rng, y, kind):
+    """One block of moving obstacles under y; returns them and the y below the block. Nothing else sits in the
+    block, and every gap between a moving part and anything else stays wider than a marble (>= 0.32 m), so no
+    marble can be pinched or lodged. s scales an obstacle across the wall (its depth stays)."""
+    o, cols = [], None
+    def add(**kw):
+        kw.setdefault("midi", rng.choice(PENTA[2:9]))
+        kw.setdefault("s", 1.0)
+        o.append(kw)
+    sp = lambda lo, hi: rng.choice((-1, 1)) * rng.uniform(lo, hi)
+    if kind == "wheel":
+        cy = y - 0.65 - 0.56
+        add(type="wheel", cx=rng.uniform(-0.4, 0.4), cy=cy, th0=rng.uniform(0, 1), om=sp(1.4, 2.2))
+        return o, cy - 0.56 - 0.65
+    if kind == "wheels":                                         # two smaller wheels turning opposite ways
+        s_, om = 0.78, sp(1.6, 2.3)
+        cy = y - 0.6 - 0.56 * s_
+        for side in (-1, 1):
+            add(type="wheel", cx=side * 0.66, cy=cy + rng.uniform(-0.05, 0.05), th0=rng.uniform(0, 1), om=side * om, s=s_)
+        return o, cy - 0.56 * s_ - 0.65
+    if kind == "spinner":
+        cy = y - 0.65 - 0.65
+        add(type="spinner", cx=rng.uniform(-0.35, 0.35), cy=cy, th0=rng.uniform(0, 3), om=sp(2.0, 2.8))
+        return o, cy - 0.65 - 0.65
+    if kind == "spinners":                                       # two short spinners, one above the other's side
+        s_ = 0.72
+        cy = y - 0.6 - 0.65 * s_
+        side = rng.choice((-1, 1))
+        add(type="spinner", cx=side * 0.62, cy=cy, th0=rng.uniform(0, 3), om=sp(2.2, 3.0), s=s_)
+        cy2 = cy - 1.1
+        add(type="spinner", cx=-side * 0.62, cy=cy2, th0=rng.uniform(0, 3), om=sp(2.2, 3.0), s=s_)
+        return o, cy2 - 0.65 * s_ - 0.65
+    if kind == "pendulum":
+        cy = y - 0.6
+        add(type="pendulum", cx=rng.uniform(-0.45, 0.45), cy=cy, A=rng.uniform(0.85, 1.05), w=math.tau / rng.uniform(1.35, 1.6),
+            ph=rng.uniform(0, math.tau))
+        return o, cy - 0.78 - 0.65
+    if kind == "pendulums":                                      # two swinging together (in step: always 1 m apart)
+        cy, A, w, ph = y - 0.6, rng.uniform(0.7, 0.8), math.tau / rng.uniform(1.35, 1.6), rng.uniform(0, math.tau)
+        for side in (-1, 1):
+            add(type="pendulum", cx=side * 0.5, cy=cy, A=A, w=w, ph=ph)
+        return o, cy - 0.78 - 0.65
+    # bumpers: a row of three, then two between them (or the other way round), like a pinball table
+    first = rng.choice((3, 2))
+    yy = y - 0.5
+    for r, k in enumerate((first, 5 - first)):
+        xs = [-0.95, 0, 0.95] if k == 3 else [-0.48, 0.48]
+        for x in xs:
+            add(type="bumper", cx=x + rng.uniform(-0.07, 0.07), cy=yy - rng.uniform(-0.04, 0.04))
+        yy -= 0.58
+    return o, yy + 0.58 - 0.17 - 0.5
+
+
 def _course(rng, length=60.0):
     """Rows of the game's instruments down the wall; each stretch has one kind. Every gap is a hole a marble
     falls through, or narrow (marbles hop over it). Narrow gaps only where nothing can lodge: at a peak (the left
     piece rolls left, the right one rolls right), or a piece touching a rail with its high end there. (A V, a
     downhill end meeting an uphill end, or a slot by a rail all trap marbles: found on 12-30.)"""
-    pieces, y = [], -0.9
+    pieces, feats, y = [], [], -0.9
+    deck = []
     while y > -length:
         kind = rng.choice(KINDS)
-        for _ in range(rng.randint(4, 7)):
+        for _ in range(rng.randint(2, 4)):
             row, x = [], -WIDE
             while True:
                 midi = rng.choice(PENTA)
@@ -135,17 +204,42 @@ def _course(rng, length=60.0):
             pieces += row
             y -= rng.uniform(0.62, 0.74)
         y -= 0.25
+        if y > -length + 3:                                      # a block of moving obstacles after every stretch
+            if not deck:
+                deck = ["wheel", "wheels", "spinner", "spinners", "bumper", "pendulum", "pendulums"]
+                rng.shuffle(deck)
+            f_, y = _obstacles(rng, y + 0.25, deck.pop())
+            feats += f_
     for p in pieces:                                             # sim.js seg(): the capsule's axis
         h = THICK * p["len"]
         l2 = p["len"] / 2 - h
         ca, sa = math.cos(p["a"]), math.sin(p["a"])
         p.update(h=h, ax=p["x"] - ca * l2, ay=p["y"] - sa * l2, bx=p["x"] + ca * l2, by=p["y"] + sa * l2)
-    return pieces
+    return pieces, feats
+
+
+def _angles(F, t):
+    """theta and its rate per obstacle at time t"""
+    th, om = np.zeros(len(F)), np.zeros(len(F))
+    for k, f in enumerate(F):
+        if f["type"] in ("wheel", "spinner"):
+            th[k], om[k] = f["th0"] + f["om"] * t, f["om"]
+        elif f["type"] == "pendulum":
+            th[k] = f["A"] * math.sin(f["w"] * t + f["ph"])
+            om[k] = f["A"] * f["w"] * math.cos(f["w"] * t + f["ph"])
+    return th, om
 
 
 def _simulate(n, seed, max_t, finish=None):
     rng = random.Random(seed)
-    P = _course(rng)
+    P, F = _course(rng)
+    parts = [(k, q[0] * f["s"], q[1] * f["s"], q[2] * f["s"], q[3]) for k, f in enumerate(F) for q in OBST[f["type"]]["parts"]]
+    q_f = np.array([q[0] for q in parts], int) if parts else np.zeros(0, int)
+    q_u0, q_u1, q_h, q_off = (np.array([q[j] for q in parts]) for j in (1, 2, 3, 4))
+    q_cx = np.array([F[k]["cx"] for k in q_f]); q_cy = np.array([F[k]["cy"] for k in q_f])
+    q_reach = np.maximum(np.abs(q_u0), np.abs(q_u1)) + q_h + R + 0.05
+    q_kick = np.array([F[k]["type"] == "bumper" for k in q_f])
+    fhits, thetas = [], []
     ax = np.array([p["ax"] for p in P]); ay = np.array([p["ay"] for p in P])
     bx = np.array([p["bx"] for p in P]); by = np.array([p["by"] for p in P])
     ph = np.array([p["h"] for p in P])
@@ -172,6 +266,14 @@ def _simulate(n, seed, max_t, finish=None):
                 vel[:, 0] = [rng.uniform(-0.2, 0.2) for _ in range(n)]
             for _ in range(SUB):
                 t += dt
+                if parts:
+                    th, om = _angles(F, t)
+                    ang = th[q_f] + q_off
+                    ca_, sa_ = np.cos(ang), np.sin(ang)
+                    qax, qay = q_cx + ca_ * q_u0, q_cy + sa_ * q_u0
+                    qdx, qdy = ca_ * (q_u1 - q_u0), sa_ * (q_u1 - q_u0)
+                    qdd = np.maximum(qdx * qdx + qdy * qdy, 1e-12)
+                    qom = om[q_f]
                 pos[:, 0] += vel[:, 0] * dt
                 pos[:, 1] += vel[:, 1] * dt - G / 2 * dt * dt
                 vel[:, 1] -= G * dt
@@ -200,6 +302,33 @@ def _simulate(n, seed, max_t, finish=None):
                             if -vn >= SOUND_V:
                                 hits.append((t, int(k), float(-vn), i, float(pos[i, 0] - ux * R),
                                              float(pos[i, 1] - uy * R)))
+                    if not parts:
+                        continue
+                    x, y = pos[i]
+                    near = np.where((np.abs(q_cy - y) < q_reach) & (np.abs(q_cx - x) < q_reach))[0]
+                    if not len(near):
+                        continue
+                    tt = np.clip(((x - qax[near]) * qdx[near] + (y - qay[near]) * qdy[near]) / qdd[near], 0, 1)
+                    px_, py_ = qax[near] + qdx[near] * tt, qay[near] + qdy[near] * tt
+                    dist = np.hypot(x - px_, y - py_)
+                    gap = dist - q_h[near] - R
+                    j = int(np.argmin(gap))
+                    if gap[j] < 0:
+                        k = near[j]
+                        dl = dist[j] or 1e-9
+                        ux, uy = (x - px_[j]) / dl, (y - py_[j]) / dl
+                        pos[i] = (px_[j] + ux * (q_h[k] + R + 1e-5), py_[j] + uy * (q_h[k] + R + 1e-5))
+                        # the surface's own velocity where the marble touches it
+                        sx, sy = -qom[k] * (py_[j] - q_cy[k]), qom[k] * (px_[j] - q_cx[k])
+                        rx, ry = vel[i, 0] - sx, vel[i, 1] - sy
+                        vn = rx * ux + ry * uy
+                        if vn < 0:
+                            tx, ty = rx - vn * ux, ry - vn * uy
+                            up = max(-vn * E, 0) + KICK if q_kick[k] else max(-vn * E, MIN_UP_MOVING)
+                            vel[i] = (sx + tx * SLIP + ux * up, sy + ty * SLIP + uy * up)
+                            if -vn >= SOUND_V or q_kick[k]:
+                                fhits.append((t, int(q_f[k]), float(max(-vn, 2.0 if q_kick[k] else 0)), i,
+                                              float(pos[i, 0] - ux * R), float(pos[i, 1] - uy * R)))
                 out = np.abs(pos[:, 0]) > WIDE - R                   # the side rails
                 if out.any():
                     pos[out, 0] = np.sign(pos[out, 0]) * (WIDE - R)
@@ -226,6 +355,7 @@ def _simulate(n, seed, max_t, finish=None):
             t = fi / FPS
         frames.append(pos.copy())
         vels.append(vel.copy())
+        thetas.append(_angles(F, fi / FPS)[0])
         if finish is not None:
             for i in range(n):
                 if i not in done and pos[i, 1] < finish:
@@ -233,8 +363,8 @@ def _simulate(n, seed, max_t, finish=None):
             k3 = min(3, n)
             if len(done) >= k3 and t > sorted(done.values())[k3 - 1] + 2.0:
                 break
-    return dict(P=P, frames=frames, vels=vels, hits=hits, clacks=clacks, done=done, release=release,
-                start_row=start_row)
+    return dict(P=P, F=F, frames=frames, vels=vels, hits=hits, fhits=fhits, thetas=thetas, clacks=clacks, done=done,
+                release=release, start_row=start_row)
 
 
 def _run(n, seed, target):
@@ -242,7 +372,8 @@ def _run(n, seed, target):
     between two rows, so the line never crosses an instrument), then run again with it."""
     probe = _simulate(n, seed, max_t=target + 2.6)
     finish = float(np.sort(probe["frames"][-1][:, 1])[2])
-    spans = sorted((min(p["ay"], p["by"]) - p["h"] - 0.1, max(p["ay"], p["by"]) + p["h"] + 0.1) for p in probe["P"])
+    spans = sorted([(min(p["ay"], p["by"]) - p["h"] - 0.1, max(p["ay"], p["by"]) + p["h"] + 0.1) for p in probe["P"]]
+                   + [(f["cy"] - OBST[f["type"]]["reach"] * f["s"] - 0.1, f["cy"] + OBST[f["type"]]["reach"] * f["s"] + 0.1) for f in probe["F"]])
     gaps, reach = [], spans[0][1]
     for lo, hi in spans[1:]:
         if lo > reach + 0.2:
@@ -392,16 +523,19 @@ def make(out, seed=1, **opts):
     rel = sim["release"]
 
     # the hits that ring (rate-limited): the stage lights exactly the ones the sound plays
-    last_piece, recent, rings = {}, [], []
-    for t, k, v, i, hx, hy in sorted(sim["hits"]):
-        if t - last_piece.get(k, -1) < 0.07:
+    F = sim["F"]
+    last_piece, recent, rings, orings = {}, [], [], []
+    allh = [(t, ("p", k), v, i, hx, hy) for t, k, v, i, hx, hy in sim["hits"]] + \
+           [(t, ("o", k), v, i, hx, hy) for t, k, v, i, hx, hy in sim["fhits"]]
+    for t, k, v, i, hx, hy in sorted(allh):
+        if t - last_piece.get(k, -1) < (0.12 if k[0] == "o" else 0.07):
             continue
         recent = [q for q in recent if t - q < 1.0]
-        if len(recent) >= 16:
+        if len(recent) >= 16 and k[0] == "p":
             continue
         last_piece[k] = t
         recent.append(t)
-        rings.append((t, k, v, hx, hy))
+        (rings if k[0] == "p" else orings).append((t, k[1], v, hx, hy))
 
     work = out[:-4] + "_race3d"
     shutil.rmtree(work, ignore_errors=True)
@@ -411,6 +545,13 @@ def make(out, seed=1, **opts):
         hits_at.setdefault(min(nf - 1, int(t * FPS)), []).append([k, round(hx, 3), round(hy, 3), round(v, 2)])
     shown = [i for i, p in enumerate(P) if max(p["ay"], p["by"]) + p["h"] > finish + 0.02]
     remap = {k: j for j, k in enumerate(shown)}
+    oshown = [k for k, f in enumerate(F) if f["cy"] + OBST[f["type"]]["reach"] * f["s"] > finish + 0.02]
+    oremap = {k: j for j, k in enumerate(oshown)}
+    ohits_at = {}
+    for t, k, v, hx, hy in orings:
+        if k in oremap:
+            ohits_at.setdefault(min(nf - 1, int(t * FPS)), []).append([oremap[k], round(hx, 3), round(hy, 3), round(v, 2)])
+    thetas = sim["thetas"]
     fdata = []
     for fi in range(nf):
         f = min(fi, len(frames) - 1)
@@ -420,7 +561,9 @@ def make(out, seed=1, **opts):
             gone = i in done and y < finish - 1.2
             m.append([round(float(x), 4), round(float(y), 4), round(float(vels[f][i, 0]), 3),
                       round(float(vels[f][i, 1]), 3), 0 if gone else 1])
+        th = thetas[f] if fi < len(frames) else _angles(F, fi / FPS)[0]
         fdata.append(dict(m=m, hits=[[remap[h[0]]] + h[1:] for h in hits_at.get(fi, []) if h[0] in remap],
+                          oh=ohits_at.get(fi, []), th=[round(float(th[k]), 4) for k in oshown],
                           cam=[round(c, 4) for c in cams[f]]))
     racer_js = []
     for i, s in enumerate(racers):
@@ -432,7 +575,9 @@ def make(out, seed=1, **opts):
     race = dict(w=W, h=H, pad=list(PAD), wall=wall, R=R, face=0.84, wide=WIDE, fps=FPS, release=rel, finish=finish,
                 gate=0.0, racers=racer_js, frames=fdata,
                 pieces=[dict(x=round(P[k]["x"], 4), y=round(P[k]["y"], 4), a=round(P[k]["a"], 4), midi=P[k]["midi"],
-                             kind=P[k]["kind"]) for k in shown])
+                             kind=P[k]["kind"]) for k in shown],
+                obstacles=[dict(type=F[k]["type"], cx=round(F[k]["cx"], 4), cy=round(F[k]["cy"], 4), midi=F[k]["midi"], s=F[k]["s"])
+                           for k in oshown])
     js = os.path.join(work, "race.json")
     with open(js, "w") as f:
         json.dump(race, f)
@@ -453,6 +598,14 @@ def make(out, seed=1, **opts):
     mix = sound.Mix(dur + 0.5)
     for t, k, v, hx, hy in rings:
         mix.add(t, sound.instrument(P[k]["kind"], P[k]["midi"], min(1.0, 0.25 + v / 6)))
+    for t, k, v, hx, hy in orings:                               # the obstacles' own voices
+        f = F[k]
+        if f["type"] == "bumper":
+            mix.add(t, sound.instrument("bell", f["midi"] + 12, 0.75))
+            mix.add(t, sound.instrument("crystal", f["midi"] + 19, 0.35))
+        else:
+            mix.add(t, sound.instrument(OBST[f["type"]]["inst"], f["midi"] - (12 if f["type"] == "pendulum" else 0),
+                                        min(1.0, 0.3 + v / 6)))
     for t, v in sim["clacks"][::2]:
         mix.add(t, sound.instrument("glass", 96, min(0.22, v / 20)))
     for tt in (rel - 2.4, rel - 1.6, rel - 0.8):
@@ -532,7 +685,8 @@ def make(out, seed=1, **opts):
         "length_s": round((hi_f - lo_f) / FPS, 2),
         "params": {"racers": n, "sub": sub, "podium": top, "t_podium": round(done[rank[2]], 2),
                    "wall": WALL_NAMES[wall], "lead_changes": changes, "start_corr": round(corr, 2),
-                   "crowd": round(sim["crowd"], 1), "pieces": len(shown), "engine": "fallintune"},
+                   "crowd": round(sim["crowd"], 1), "pieces": len(shown),
+                   "obstacles": dict(collections.Counter(F[k]["type"] for k in oshown)), "engine": "fallintune"},
         "title": rng.choice(TITLES).format(n=n),
         "description_extra": (f"{n} of our subscribers raced, each as a glass marble with their profile picture "
                               f"(our subscribers and everyone who commented JOIN), down a wall of musical instruments: "

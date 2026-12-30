@@ -4,7 +4,8 @@
    `export const __in = {...}`, so the race can make one of the game's marbles per racer. Nothing else is changed.
    The positions, hits and camera of every frame come from Python (sub_race.py, the game's sim.js rules). */
 import { THREE } from '../shared/3d/three.js';
-import { Stage, __in } from '../js/stage.js';
+import { Stage, __in, colorOf } from '../js/stage.js';
+import { GLTFLoader } from '../shared/3d/vendor/loaders/GLTFLoader.js';
 
 const P = await (await fetch('/race/race.json')).json();
 const canvas = document.getElementById('c');
@@ -37,6 +38,24 @@ finish.position.set(0, P.finish, -.46); finish.receiveShadow = true; scene.add(f
 const gate = new THREE.Mesh(new THREE.BoxGeometry(P.wide * 2, .05, .3), new THREE.MeshStandardMaterial({ color: '#e8bb6b', metalness: 1, roughness: .25 }));
 gate.position.set(0, P.gate, -.05); gate.castShadow = true; scene.add(gate);
 
+// the moving obstacles, modelled in Blender in the style of the owner's kit (shortsgen/marble/assets/make_obstacles.py):
+// the part that moves turns about its origin, its mount stays; metals use the game's own materials
+const glb = P.obstacles.length ? await new GLTFLoader().loadAsync('/race/obstacles.glb') : null, obs = [];
+const own = {};
+const metal = m => { const g = __in.mats[m.name]; if (!g) return m; return own[m.name] ||= Object.assign(g.clone(), { vertexColors: false }); };
+for (const f of P.obstacles) {
+  const name = 'OBS_' + f.type[0].toUpperCase() + f.type.slice(1), src = glb.scene.getObjectByName(name);
+  const tone = new THREE.MeshPhysicalMaterial({ color: colorOf(f.midi), roughness: .3, clearcoat: 1, clearcoatRoughness: .06, metalness: f.type === 'pendulum' ? .4 : 0, emissive: colorOf(f.midi, .75, .17), emissiveIntensity: 0 });
+  const g = new THREE.Group(); g.position.set(f.cx, f.cy, 0); g.scale.set(f.s, f.s, 1);   // across the wall only: the mount still reaches it
+  const mov = src.clone(true), mounts = mov.children.filter(c => /_mount$/.test(c.name));
+  for (const m of mounts) { mov.remove(m); g.add(m); }
+  mov.position.set(0, 0, 0); g.add(mov);
+  g.traverse(q => { if (!q.isMesh) return; q.material = /^TONE/.test(q.material.name) ? tone : metal(q.material); q.castShadow = q.receiveShadow = true; });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: Stage.soft, color: colorOf(f.midi, .7, .2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const r = { wheel: 1.3, spinner: 1.5, bumper: .55, pendulum: .9 }[f.type]; glow.scale.set(r * 2.2, r * 2.2, 1); glow.position.set(0, f.type === 'pendulum' ? -.45 : 0, -.45); glow.renderOrder = 1; g.add(glow);
+  scene.add(g); obs.push({ f, mov, tone, glow, e: 0, kick: 0, fake: { p: { midi: f.midi }, h: { material: { color: new THREE.Color() } } } });
+}
+
 let last = -1;
 window.renderFrame = k => {
   const f = P.frames[k], dt = last < 0 ? 0 : (k - last) / P.fps; last = k;
@@ -47,6 +66,12 @@ window.renderFrame = k => {
     m.g.quaternion.copy(Stage.cam.quaternion);
   }
   for (const [j, hx, hy, v] of f.hits) Stage.strike(items[j], hx, hy, v);
+  for (const [j, hx, hy, v] of f.oh || []) { const o = obs[j]; Stage.strike(o.fake, hx, hy, v); o.e = 1; o.kick = 1; }
+  for (const [j, o] of obs.entries()) {
+    const d = dt || 1 / P.fps; o.e *= Math.exp(-d * 4.2); o.kick *= Math.exp(-d * 10);
+    o.mov.rotation.z = f.th[j]; o.tone.emissiveIntensity = o.e * 1.25; o.glow.material.opacity = Math.min(1, o.e * .62);
+    if (o.f.type === 'bumper') o.mov.position.z = -.035 * o.kick;           // the cap sinks in when it kicks
+  }
   gate.visible = k / P.fps < P.release;
   const [cx, cy, hw, hh] = f.cam; Stage.look(cx, cy, hw, hh, .1, .12, 5); Stage.snap();   // the camera is smoothed in Python
   Stage.frame(dt || 1 / P.fps, k / P.fps);

@@ -18,6 +18,7 @@ const TYPES = { '.js': 'text/javascript', '.json': 'application/json', '.glb': '
     if (u === '/race.html') body = `<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="${P.w}" height="${P.h}"></canvas><script type="module" src="/race/race.js"></script></body></html>`;
     else if (u === '/race/race.js') file = path.join(HERE, 'race.js');
     else if (u === '/race/race.json') file = json;
+    else if (u === '/race/obstacles.glb') file = path.join(HERE, '..', 'marble', 'assets', 'obstacles.glb');
     else if (u.startsWith('/race/face/')) file = P.racers[+u.split('/').pop()].pic;
     else file = path.join(game, u);
     if (!body) {
