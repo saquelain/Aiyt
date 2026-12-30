@@ -186,3 +186,55 @@ def reverb(buf, seconds=1.6, wet=0.22, seed=7):
     size = 1 << (m - 1).bit_length()
     wetbuf = np.fft.irfft(np.fft.rfft(buf, size) * np.fft.rfft(ir, size), size)[: len(buf)]
     return buf + wet * wetbuf * (np.max(np.abs(buf)) / (np.max(np.abs(wetbuf)) or 1))
+
+
+# The six instruments of the owner's marble game "Fall in Tune" (js/sound.js, ported 12-30 for sub_race):
+# each note is a few pure partials that die away at their own pace, plus the short knock of the marble.
+# [ratio above the note, level, ring time in s]
+BODY = {
+    "glass": dict(t=[(1, 1, .95), (2.01, .42, .6), (3.02, .2, .34), (5.43, .16, .12)], knock=(.10, 5200, .006), len=2.2, vol=.8),
+    "xylo": dict(t=[(1, 1, .42), (3.98, .4, .13), (9.2, .16, .05)], knock=(.34, 1900, .011), len=1.5, vol=1.05),
+    "bell": dict(t=[(1, 1, 1.25), (2, .5, .8), (2.41, .2, .6), (3.02, .3, .42), (4.23, .2, .22), (5.45, .12, .12)],
+                 knock=(.12, 3800, .006), len=2.6, vol=.66),
+    "drum": dict(t=[(1, 1, .2), (1.59, .5, .11), (2.14, .32, .08), (2.92, .16, .05)], knock=(.55, 1300, .018), len=.8,
+                 vol=1.25, bend=.16),
+    "tongue": dict(t=[(1, 1, 1.05), (2, .34, .55), (3, .13, .3), (4.97, .05, .1)], knock=(.14, 900, .012), len=2.4, vol=.95),
+    "crystal": dict(t=[(1, .8, 1.3), (1.0035, .5, 1.3), (2.004, .3, .9), (4.1, .2, .34), (6.75, .12, .12)],
+                    knock=(.08, 6800, .004), len=2.6, vol=.72),
+}
+_INST = {}
+
+
+def instrument(kind, midi, vol=1.0):
+    """One struck note of a Fall in Tune instrument (cached), scaled by `vol`."""
+    key = (kind, midi)
+    if key not in _INST:
+        b = BODY[kind]
+        n = int(b["len"] * SR)
+        d = np.zeros(n)
+        f = 440 * 2 ** ((midi - 69) / 12)
+        hi = (f / 520) ** -.35
+        i = np.arange(n)
+        for r, v, l in b["t"]:
+            if f * r > SR * .45:
+                continue
+            m = min(n, int(round(l * hi * 7 * SR)))
+            w = 2 * np.pi * f * r / SR
+            step = w * (1 + b["bend"] * np.exp(-i[:m] / SR * 26)) if b.get("bend") else np.full(m, w)
+            d[:m] += np.sin(np.cumsum(step)) * v * np.exp(-i[:m] / (l * hi * SR))
+        kv, kf, kl = b["knock"]
+        a = 1 - np.exp(-2 * np.pi * kf / SR)
+        rng = np.random.default_rng(midi * 7 + len(kind))
+        y = q = 0.0
+        kn = int(kl * 7 * SR)
+        noise = rng.uniform(-1, 1, kn)
+        for j in range(kn):
+            y += (noise[j] - y) * a
+            q += (y - q) * .08
+            d[j] += (y - q) * kv * 1.8 * np.exp(-j / SR / kl)
+        at, fade = int(.0012 * SR), int(.05 * SR)
+        d[:at] *= np.arange(at) / at
+        d[n - fade:] *= np.arange(fade, 0, -1) / fade
+        d *= b["vol"] * .5 / (np.max(np.abs(d)) or 1)
+        _INST[key] = d
+    return _INST[key] * vol

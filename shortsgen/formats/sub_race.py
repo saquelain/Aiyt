@@ -1,186 +1,315 @@
-"""Subscriber race (12-30, the owner's idea: "race among all of them, and then winners shows on the screen";
-"profile pictures of all my subscribers"; top 3 on a podium).
+"""Subscriber race (12-30, the owner's idea; rebuilt the same day on the owner's feedback).
 
-Every subscriber the API can list (public subscriptions only) is a marble with their profile picture.
-They drop through a course built from the seed (peg fields, zigzag ramps, spinning bars, funnels) with
-real rigid-body physics (pymunk: gravity, bounces, friction; nothing steers a marble). The camera
-follows the leader. The top row is the podium: 1st, 2nd and 3rd fill in with the picture as each one
-crosses the line. At the end the podium goes on the dimmed board with the names, and the call to action
-is the point of the format: subscribe to race in the next one.
+v1 was "very boring": a plain track, a whoosh, flat physics where nobody overtook. The owner then asked for the
+race to use everything from their own marble game "Fall in Tune" (claude.ai artifact PUVnZ8BbSTGwyB4x44DjM6):
+"use the ball, marble, instrument, physics all from that". So:
+- Look: the game's own stage (js/stage.js, unchanged): its instruments from assets/pieces.glb (glass tube,
+  xylophone bar, bell plate, drum pad, tongue drum, crystal bar), each sized and coloured by its note, its glass
+  marble, its walls, wooden rails, light and strike glow. Rendered in headless Chromium by
+  `shortsgen/race3d/capture.js` + `race.js`. Every racer is one of the game's marbles with its ribbons tinted in
+  the racer's colour and their profile picture inside.
+- Physics: the game's js/sim.js rules, ported exactly: gravity 14, marble radius 0.14, pieces are capsules of
+  half thickness THICK * length, a bounce leaves at 0.8 of the speed into the piece but never under 0.35 (so the
+  marble always hops), 98.5% of the sliding speed is kept, the rails give back 72%, steps of 1/240 s. Added for a
+  race: marbles bounce off each other (equal masses, 0.9), and a narrower board (the game's is 9.2 m wide).
+- Sound: the game's six instrument voices (js/sound.js, ported in `sound.instrument`): every hit rings its piece
+  at its note (pentatonic, so the race sounds like a wind chime). The start is a 3-2-1 on a bell and a rising
+  arpeggio as the gate drops; each podium place rings a bell; a chord at the end.
+- Courses are searched for overtaking: lead changes, no link between start spot and result, several racers on
+  screen, and no marble ever stuck (narrow gaps only where no marble can lodge: see `_course`).
 
-Look: the satisfying formats' `_look.py` (one caption line on top that carries the drama, a plain row
-under it, nothing drawn over the race). Pictures are cached in out/subs/ and never committed.
-Research 12-30: no big "subscriber race" niche on Shorts (small channels, tens of thousands of views);
-the value is the reason to subscribe, so judge it on subscribers gained, not views.
+The game's files are not committed (this repo is public): `ensure_game()` says how to fetch them into
+out/fallintune/ from the owner's artifact with the claude-artifacts read_file tool.
+Racers: every subscriber the API can list plus everyone who commented JOIN (`shortsgen/subs.py`).
+Look of the overlay: `_look.py` (one caption line with the drama, podium row under it, nothing over the race).
 """
+import colorsys
+import json
 import math
+import os
 import random
 import re
+import shutil
+import subprocess
 import unicodedata
 
 import cairo
 import numpy as np
-import pymunk
 from PIL import Image, ImageDraw
 
 from .. import sound, subs
 from . import _look as L
-from ..canvas import Video, W, H, text, pop_scale, ease, pil_to_surface, hsv
+from ..canvas import Video, W, H, text, pop_scale, ease, pil_to_surface
 
-FPS, SUB = 60, 4
-R = 44                         # marble radius (px): big enough to recognise a face (30 was too small, 12-30)
-X0, X1 = 100, 980              # course walls: inside YouTube's safe play area
-VIEW_Y0, VIEW_Y1 = 470, 1500   # where the course is shown on screen
-G = 2300.0
+FPS, SUB = 30, 8                               # 8 steps of 1/240 s per frame, as in sim.js
+# Fall in Tune, js/sim.js
+G, R, E, SLIP, RAIL, MIN_UP, SOUND_V, THICK = 14.0, 0.14, 0.8, 0.985, 0.72, 0.35, 0.9, 0.12
+WIDE = 1.45                                    # half the width between the rails (the game's is 4.6)
+KINDS = ("glass", "xylo", "bell", "drum", "tongue", "crystal")
+PENTA = (60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84)
+WALL_NAMES = ("plaster", "tiles", "slate", "stone")
+PAD = (430, 0, 400, 0)                         # top, right, bottom, left: the race fills y 430..1520
+ROOM_Y0, ROOM_Y1 = PAD[0], H - PAD[2]
+HOLE = 2 * R + 2 * THICK * 0.735 + 0.05        # a gap any marble falls through
 MEDAL = [(1.0, 0.8, 0.25), (0.8, 0.83, 0.88), (0.86, 0.55, 0.3)]
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+GAME = os.path.join(ROOT, "out", "fallintune")
+CAPTURE = os.path.join(ROOT, "shortsgen", "race3d", "capture.js")
+GAME_FILES = ["js/stage.js", "js/sim.js", "shared/3d/three.js", "shared/3d/studio.js", "shared/3d/vendor/three.min.js",
+              "shared/3d/vendor/loaders/GLTFLoader.js", "shared/3d/vendor/meshopt_decoder.js", "assets/pieces.glb"] + \
+             [f"assets/{w}{s}.webp" for w in WALL_NAMES for s in ("", "-n")]
 TITLES = [
     "{n} subscribers race 🏁 are you in it? comment JOIN",
-    "My subscribers raced each other 🏁 who won?",
+    "My subscribers raced down a wall of instruments 🎵🏁",
     "{n} subscribers, 1 winner 🏆 find yourself!",
 ]
 
 
+def sizeOf(midi):
+    """sim.js: low notes are long, high ones short, like real bars."""
+    return 0.735 - 0.225 * min(1, max(0, (midi - 55) / 29))
+
+
+def ensure_game():
+    missing = [f for f in GAME_FILES if not os.path.exists(os.path.join(GAME, f))]
+    if missing:
+        raise SystemExit(
+            "sub_race needs the owner's game files in out/fallintune/ (not committed, the repo is public). Fetch them "
+            "with the claude-artifacts read_file tool, slug b5ffdf38-1a5e-4542-b651-e13e18676fa5, paths=" +
+            json.dumps(GAME_FILES) + ", then copy the saved artifact-files/<slug>/ tree to out/fallintune/. Missing: "
+            + ", ".join(missing))
+
+
 def _clean(name):
-    """Letters, digits, spaces and simple punctuation only (the font has no ♤ etc.)."""
     s = "".join(c for c in name if unicodedata.category(c)[0] in "LNZ" or c in "._-'&")
     s = re.sub(r"\s+", " ", s).strip(" ._-")
     return (s[:16] + "…") if len(s) > 17 else (s or "Subscriber")
 
 
-def _course(rng):
-    """Static segments (a, b, radius), pegs (x, y, r), spinners (x, y, half length, speed), finish y."""
-    segs, pegs, spins = [], [], []
-    y = 330                                                # the gate is at y=300
-    kinds = ["pegs", "zig", "spin", "pegs", "funnel", "zig", "spin", "pegs"]
-    rng.shuffle(kinds)
-    kinds = ["pegs"] + [k for k in kinds if k != kinds[0]][:4] + ["funnel"]
-    for kind in kinds:
-        if kind == "pegs":
-            rows = rng.randint(5, 7)
-            sp = rng.choice((176, 186, 196))
-            for r_ in range(rows):
-                off = sp / 2 if r_ % 2 else 0
-                x = X0 + 50 + off + rng.uniform(-6, 6)
-                while x < X1 - 30:
-                    pegs.append((x, y + 70 + r_ * 140, 12))
-                    x += sp
-            y += 70 + rows * 140 + 50
-        elif kind == "zig":
-            n = rng.randint(3, 4)
-            side = rng.choice((0, 1))
-            gap = 2 * R + 130
-            for k in range(n):
-                drop = rng.uniform(110, 150)
-                if (k + side) % 2 == 0:
-                    a, b = (X0, y), (X1 - gap, y + drop)
+def _edges(q):
+    w = q["len"] * math.cos(q["a"]) / 2
+    return q["x"] - w, q["x"] + w
+
+
+def _course(rng, length=60.0):
+    """Rows of the game's instruments down the wall; each stretch has one kind. Every gap is a hole a marble
+    falls through, or narrow (marbles hop over it). Narrow gaps only where nothing can lodge: at a peak (the left
+    piece rolls left, the right one rolls right), or a piece touching a rail with its high end there. (A V, a
+    downhill end meeting an uphill end, or a slot by a rail all trap marbles: found on 12-30.)"""
+    pieces, y = [], -0.9
+    while y > -length:
+        kind = rng.choice(KINDS)
+        for _ in range(rng.randint(4, 7)):
+            row, x = [], -WIDE
+            while True:
+                midi = rng.choice(PENTA)
+                ln = sizeOf(midi)
+                a = rng.choice((-1, 1)) * rng.uniform(0.22, 0.5)   # a < 0: rolls right; a > 0: rolls left
+                narrow = rng.random() < 0.6 and (not row or row[-1]["a"] > 0)
+                if narrow:
+                    a = -abs(a)
+                    g = -0.01 if not row else rng.uniform(0.02, 0.07)
                 else:
-                    a, b = (X1, y), (X0 + gap, y + drop)
-                segs.append((a, b, 7))
-                y += drop + 2 * R + 110
-            y += 60
-        elif kind == "spin":
-            for k in range(2):
-                sx = (X0 + X1) / 2 + (-1 if (k + rng.random() > 0.5) else 1) * 200
-                spins.append((sx, y + 160, 165, rng.choice((-1, 1)) * rng.uniform(1.8, 2.6)))
-                pegs += [(sx - 330 if sx > 540 else sx + 330, y + 160, 13)]
-                y += 340
-            y += 40
-        elif kind == "funnel":
-            mid = (X0 + X1) / 2 + rng.uniform(-90, 90)
-            segs.append(((X0, y), (mid - 2.6 * R, y + 260), 7))
-            segs.append(((X1, y), (mid + 2.6 * R, y + 260), 7))
-            y += 400
-    finish = y + 120
-    return segs, pegs, spins, finish
+                    g = HOLE + rng.uniform(0, 0.9) * R
+                w_ = ln * math.cos(a)
+                if x + g + w_ > WIDE + 0.01:
+                    break
+                x += g
+                row.append(dict(x=x + w_ / 2, y=y + rng.uniform(-0.06, 0.06), a=a, midi=midi, kind=kind, len=ln))
+                x += w_
+            while row:                                           # the right rail: a hole, or a high end touching it
+                q = row[-1]
+                rem = WIDE - _edges(q)[1]
+                if rem >= HOLE:
+                    break
+                prev_end = _edges(row[-2])[1] if len(row) > 1 else -WIDE
+                left_gap = _edges(q)[0] - prev_end
+                if q["a"] > 0 and (left_gap + rem + 0.01 >= HOLE or len(row) == 1):
+                    q["x"] += rem + 0.01
+                    break
+                row.pop()
+            if row:                                              # every row needs at least one hole
+                e = [-WIDE] + [v for q in row for v in _edges(q)] + [WIDE]
+                if max(e[k + 1] - e[k] for k in range(0, len(e), 2)) < HOLE:
+                    row.pop()
+            pieces += row
+            y -= rng.uniform(0.62, 0.74)
+        y -= 0.25
+    for p in pieces:                                             # sim.js seg(): the capsule's axis
+        h = THICK * p["len"]
+        l2 = p["len"] / 2 - h
+        ca, sa = math.cos(p["a"]), math.sin(p["a"])
+        p.update(h=h, ax=p["x"] - ca * l2, ay=p["y"] - sa * l2, bx=p["x"] + ca * l2, by=p["y"] + sa * l2)
+    return pieces
 
 
-def _simulate(racers, seed, max_t=48.0):
+def _simulate(n, seed, max_t, finish=None):
     rng = random.Random(seed)
-    segs, pegs, spins, finish = _course(rng)
-    space = pymunk.Space()
-    space.gravity = (0, G)
-    st = space.static_body
-    bottom = finish + 900
-    shapes = [pymunk.Segment(st, (X0, -400), (X0, bottom), 6), pymunk.Segment(st, (X1, -400), (X1, bottom), 6),
-              pymunk.Segment(st, (X0, bottom), (X1, bottom), 6)]
-    shapes += [pymunk.Segment(st, a, b, r) for a, b, r in segs]
-    shapes += [pymunk.Circle(st, r, (x, y)) for x, y, r in pegs]
-    for s in shapes:
-        s.elasticity, s.friction = 0.55, 0.5
-    space.add(*shapes)
-    gate = pymunk.Segment(st, (X0, 300), (X1, 300), 6)
-    gate.elasticity, gate.friction = 0.2, 0.5
-    space.add(gate)
-    spin_bodies = []
-    for sx, sy, half, w in spins:
-        b = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
-        b.position, b.angular_velocity, b.angle = (sx, sy), w, rng.uniform(0, math.pi)
-        s = pymunk.Segment(b, (-half, 0), (half, 0), 9)
-        s.elasticity, s.friction = 0.6, 0.5
-        space.add(b, s)
-        spin_bodies.append((b, half))
-    # start grid: 2 rows across the width, in an order shuffled by the seed
-    order = list(range(len(racers)))
-    rng.shuffle(order)
-    per = int((X1 - X0) // (2 * R + 22))
-    balls = []
-    for slot, i in enumerate(order):
-        row, col = divmod(slot, per)
-        n_row = min(per, len(racers) - row * per)
-        x = X0 + (X1 - X0) * (col + 0.5) / n_row + rng.uniform(-4, 4)
-        b = pymunk.Body(1, pymunk.moment_for_circle(1, 0, R))
-        b.position = (x, 300 - R - 8 - row * (2 * R + 16))
-        c = pymunk.Circle(b, R)
-        c.elasticity, c.friction = 0.55, 0.5
-        space.add(b, c)
-        balls.append((i, b))
-    release = 2.6                                         # time to find yourself on the start grid
+    P = _course(rng)
+    ax = np.array([p["ax"] for p in P]); ay = np.array([p["ay"] for p in P])
+    bx = np.array([p["bx"] for p in P]); by = np.array([p["by"] for p in P])
+    ph = np.array([p["h"] for p in P])
+    dx, dy = bx - ax, by - ay
+    dd = dx * dx + dy * dy
+    pmid = (ay + by) / 2
+    per = int(2 * WIDE // (2 * R + 0.05))                        # the start grid above the gate, shuffled
+    slots = list(range(n))
+    rng.shuffle(slots)
+    pos = np.zeros((n, 2)); vel = np.zeros((n, 2))
+    for i, s in enumerate(slots):
+        row, col = divmod(s, per)
+        k = min(per, n - row * per)
+        pos[i] = (-WIDE + 2 * WIDE * (col + 0.5) / k, R + 0.03 + row * (2 * R + 0.05))
+    start_row = pos[:, 1].copy()
+    release = 2.6
     dt = 1 / (FPS * SUB)
-    frames, done, t, prev_v = [], {}, 0.0, {}
-    hits = []
+    frames, vels, hits, clacks, done = [], [], [], [], {}
+    t, fi = 0.0, 0
     while t < max_t:
-        if t >= release and gate is not None:
-            space.remove(gate)
-            gate = None
-        for _ in range(SUB):
-            space.step(dt)
-        t += 1 / FPS
-        fr = []
-        for i, b in balls:
-            x, y = b.position
-            v = b.velocity
-            if i in prev_v:
-                dv = math.hypot(v.x - prev_v[i][0], v.y - prev_v[i][1])
-                if dv > 260 and y < finish:
-                    hits.append((t, min(1.0, dv / 1200), i))
-            prev_v[i] = (v.x, v.y)
-            if y > finish and i not in done:
-                done[i] = t
-            fr.append((x, y, b.angle))
-        frames.append((fr, [b.angle for b, _ in spin_bodies]))
-        if len(done) >= min(len(racers), 3) and t > done[sorted(done, key=done.get)[min(len(racers), 3) - 1]] + 2.2:
-            break
-    rank = sorted(done, key=done.get)
-    return dict(segs=segs, pegs=pegs, spins=spins, finish=finish, frames=frames, done=done, rank=rank, hits=hits,
-                release=release, order=[i for i, _ in balls])
+        fi += 1
+        if fi / FPS > release:
+            if (fi - 1) / FPS <= release:
+                vel[:, 0] = [rng.uniform(-0.2, 0.2) for _ in range(n)]
+            for _ in range(SUB):
+                t += dt
+                pos[:, 0] += vel[:, 0] * dt
+                pos[:, 1] += vel[:, 1] * dt - G / 2 * dt * dt
+                vel[:, 1] -= G * dt
+                for i in range(n):
+                    if i in done:
+                        continue
+                    x, y = pos[i]
+                    near = np.where(np.abs(pmid - y) < 0.7)[0]
+                    if not len(near):
+                        continue
+                    tt = np.clip(((x - ax[near]) * dx[near] + (y - ay[near]) * dy[near]) / dd[near], 0, 1)
+                    qx, qy = ax[near] + dx[near] * tt, ay[near] + dy[near] * tt
+                    dist = np.hypot(x - qx, y - qy)
+                    gap = dist - ph[near] - R
+                    j = int(np.argmin(gap))
+                    if gap[j] < 0:
+                        k = near[j]
+                        dl = dist[j] or 1e-9
+                        ux, uy = (x - qx[j]) / dl, (y - qy[j]) / dl
+                        pos[i] = (qx[j] + ux * (ph[k] + R + 1e-5), qy[j] + uy * (ph[k] + R + 1e-5))
+                        vn = vel[i, 0] * ux + vel[i, 1] * uy
+                        if vn < 0:
+                            tx, ty = vel[i, 0] - vn * ux, vel[i, 1] - vn * uy
+                            up = max(-vn * E, MIN_UP)
+                            vel[i] = (tx * SLIP + ux * up, ty * SLIP + uy * up)
+                            if -vn >= SOUND_V:
+                                hits.append((t, int(k), float(-vn), i, float(pos[i, 0] - ux * R),
+                                             float(pos[i, 1] - uy * R)))
+                out = np.abs(pos[:, 0]) > WIDE - R                   # the side rails
+                if out.any():
+                    pos[out, 0] = np.sign(pos[out, 0]) * (WIDE - R)
+                    vel[out, 0] = -vel[out, 0] * RAIL
+                d = pos[:, None, :] - pos[None, :, :]                # marbles against each other
+                ii, jj = np.where(np.triu((d ** 2).sum(-1) < (2 * R) ** 2, 1))
+                for a_, b_ in zip(ii, jj):
+                    if a_ in done or b_ in done:
+                        continue
+                    dv = pos[a_] - pos[b_]
+                    dl = math.hypot(*dv) or 1e-6
+                    nx_, ny_ = dv / dl
+                    over = 2 * R - dl
+                    pos[a_] += (nx_ * over / 2, ny_ * over / 2)
+                    pos[b_] -= (nx_ * over / 2, ny_ * over / 2)
+                    rel = (vel[a_, 0] - vel[b_, 0]) * nx_ + (vel[a_, 1] - vel[b_, 1]) * ny_
+                    if rel < 0:
+                        jv = -(1 + 0.9) * rel / 2
+                        vel[a_] += (jv * nx_, jv * ny_)
+                        vel[b_] -= (jv * nx_, jv * ny_)
+                        if -rel > 1.0:
+                            clacks.append((t, float(-rel)))
+        else:
+            t = fi / FPS
+        frames.append(pos.copy())
+        vels.append(vel.copy())
+        if finish is not None:
+            for i in range(n):
+                if i not in done and pos[i, 1] < finish:
+                    done[i] = t
+            k3 = min(3, n)
+            if len(done) >= k3 and t > sorted(done.values())[k3 - 1] + 2.0:
+                break
+    return dict(P=P, frames=frames, vels=vels, hits=hits, clacks=clacks, done=done, release=release,
+                start_row=start_row)
 
 
-def _leader_changes(sim):
-    lead, n = None, 0
-    for fr, _ in sim["frames"][int(sim["release"] * FPS):]:
-        un = [(y, i) for i, (x, y, a) in zip(sim["order"], fr) if i not in sim["done"]]
-        if not un:
+def _run(n, seed, target):
+    """Simulate once without a finish, put the finish where the 3rd marble is at `target` s (in a clear band
+    between two rows, so the line never crosses an instrument), then run again with it."""
+    probe = _simulate(n, seed, max_t=target + 2.6)
+    finish = float(np.sort(probe["frames"][-1][:, 1])[2])
+    spans = sorted((min(p["ay"], p["by"]) - p["h"] - 0.1, max(p["ay"], p["by"]) + p["h"] + 0.1) for p in probe["P"])
+    gaps, reach = [], spans[0][1]
+    for lo, hi in spans[1:]:
+        if lo > reach + 0.2:
+            gaps.append((reach + lo) / 2)
+        reach = max(reach, hi)
+    if gaps:
+        finish = min(gaps, key=lambda g: abs(g - finish))
+    sim = _simulate(n, seed, max_t=target + 20, finish=finish)
+    sim["finish"] = finish
+    return sim
+
+
+HW0, HW1 = WIDE + 0.3, WIDE + 0.55            # half width the camera shows: the board, up to pulled back
+
+
+def _camera(sim, n):
+    """Per frame (x, y, half width, half height) for the stage's look(): the leader low in the view and the current
+    3rd place inside it, pulling back when they spread. Smoothed like the game's eye (k = 5 per second)."""
+    frames, finish = sim["frames"], sim.get("finish", -1e9)
+    asp = (ROOM_Y1 - ROOM_Y0) / W
+    k = 1 - math.exp(-5 / FPS)
+    hw, cy, out = HW0, -0.55, []
+    for fi, fr in enumerate(frames):
+        if fi / FPS > sim["release"] + 0.2:
+            ys = sorted(max(float(y), finish - 0.35) for y in fr[:, 1])   # finished marbles wait at the line
+            lead, third = ys[0], ys[min(2, n - 1)]
+            want = min(HW1, max(HW0, (third - lead + 1.0) / (2 * asp * 0.8)))
+            hw += (want - hw) * k * 0.5
+            cy += (lead + 0.55 * hw * asp - cy) * k
+        out.append((0.0, cy, hw, hw * asp))
+    return out
+
+
+def _quality(sim, n):
+    """Lead changes, how much the result follows the start spot (want ~0), racers on screen, stuck marbles."""
+    rel = int(sim["release"] * FPS)
+    fr, done = sim["frames"], sim["done"]
+    lead, changes = None, 0
+    for f_ in fr[rel + FPS:]:
+        live = [i for i in range(n) if i not in done]
+        if not live:
             break
-        cur = max(un)[1]
+        cur = min(live, key=lambda i: f_[i, 1])
         if cur != lead:
-            n += lead is not None
+            changes += lead is not None
             lead = cur
-    return n
+    cams = _camera(sim, n)
+    first = min(done.values()) if done else 1e9
+    seen = []
+    for fi in range(rel + FPS, len(fr), 3):
+        if fi / FPS >= first:
+            break
+        _, cy, _, hh = cams[fi]
+        seen.append(int(np.sum((fr[fi][:, 1] < cy + hh) & (fr[fi][:, 1] > cy - hh))))
+    sim["crowd"] = float(np.mean(seen)) if seen else 0.0
+    sim["stuck"] = sum(1 for i in range(n) if i not in done and len(fr) > 4 * FPS
+                       and abs(fr[-1][i, 1] - fr[-4 * FPS][i, 1]) < 0.3)
+    rank = sorted(done, key=done.get)
+    rest = sorted([i for i in range(n) if i not in done], key=lambda i: fr[-1][i, 1])
+    place = np.argsort(rank + rest)
+    corr = float(np.corrcoef(sim["start_row"], place)[0, 1]) if np.std(sim["start_row"]) > 0 else 0.0
+    return changes, corr
 
 
-def _avatar(path, name, col, size):
-    """A round picture (or the initial on the racer's colour)."""
-    s = size * 2
+def _face(path, name, col, size, out=None):
+    """A round picture (or the first letter on the racer's colour) with alpha."""
+    s = size
     if path:
         im = Image.open(path).convert("RGB")
         w, h = im.size
@@ -188,135 +317,173 @@ def _avatar(path, name, col, size):
         im = im.crop(((w - m) // 2, (h - m) // 2, (w + m) // 2, (h + m) // 2)).resize((s, s), Image.LANCZOS)
     else:
         im = Image.new("RGB", (s, s), tuple(int(c * 255) for c in col))
-        ImageDraw.Draw(im).text((s / 2, s / 2), name[:1].upper(), fill="white", anchor="mm",
-                                font_size=int(s * 0.6))
+        ImageDraw.Draw(im).text((s / 2, s / 2), name[:1].upper(), fill="white", anchor="mm", font_size=int(s * 0.6))
     mask = Image.new("L", (s * 4, s * 4), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, s * 4 - 1, s * 4 - 1), fill=255)
     im.putalpha(mask.resize((s, s), Image.LANCZOS))
-    return pil_to_surface(im)
+    if out:
+        im.save(out)
+    return im
 
 
-def _draw_pic(ctx, surf, cx, cy, r, ring, ring_w=5, angle=0.0, shadow=True):
-    if shadow:
-        ctx.set_source_rgba(0, 0, 0, 0.35)
-        ctx.arc(cx + 4, cy + 7, r, 0, 2 * math.pi)
-        ctx.fill()
+def _ring(ctx, surf, cx, cy, r, ring, ring_w=5):
+    """A round picture with a coloured rim and a glassy highlight (the podium row and the end card)."""
     ctx.save()
     ctx.translate(cx, cy)
-    ctx.rotate(angle)
     sc = r / (surf.get_width() / 2)
     ctx.scale(sc, sc)
     ctx.set_source_surface(surf, -surf.get_width() / 2, -surf.get_height() / 2)
     ctx.paint()
     ctx.restore()
+    g = cairo.RadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r)
+    g.add_color_stop_rgba(0, 1, 1, 1, 0.45); g.add_color_stop_rgba(0.35, 1, 1, 1, 0.06)
+    g.add_color_stop_rgba(0.85, 1, 1, 1, 0.0); g.add_color_stop_rgba(1, 0, 0, 0, 0.2)
+    ctx.set_source(g); ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.fill()
     ctx.set_source_rgb(*ring)
     ctx.set_line_width(ring_w)
     ctx.arc(cx, cy, r, 0, 2 * math.pi)
     ctx.stroke()
 
 
+def _hex(c):
+    return "#" + "".join(f"{int(max(0, min(1, v)) * 255):02x}" for v in c)
+
+
 def make(out, seed=1, **opts):
+    ensure_game()
     rng = random.Random(seed * 9173 + 7)
     skip = {s.strip().lower() for s in str(opts.get("exclude", "")).split(",") if s.strip()}
-    racers = [s for s in subs.racers(refresh=not opts.get("cached")) if s["name"].lower() not in skip and s["id"].lower() not in skip]
+    racers = [s for s in subs.racers(refresh=not opts.get("cached"))
+              if s["name"].lower() not in skip and s["id"].lower() not in skip]
     if len(racers) < 4:
-        raise SystemExit("sub_race: fewer than 4 listable subscribers")
+        raise SystemExit("sub_race: fewer than 4 racers")
     n = len(racers)
     names = [_clean(s["name"]) for s in racers]
-    cols = [hsv((k / n + rng.random() * 0.02) % 1, 0.75, 1.0) for k in range(n)]
+    hues = [(k / n) % 1 for k in range(n)]
+    cols = [colorsys.hsv_to_rgb(h, 0.75, 1.0) for h in hues]
+    target = float(opts.get("target", 20))
 
-    # search courses: the podium decided in ~18-32 s, lead changes, no one stuck before 3rd crosses
     best = None
-    for k in range(int(opts.get("tries", 24))):
-        sim = _simulate(racers, seed * 1000 + k)
-        if len(sim["rank"]) < 3:
+    for k in range(int(opts.get("tries", 12))):
+        sim = _run(n, seed * 1000 + k, target)
+        if len(sim["done"]) < 3:
             continue
-        t3 = sim["done"][sim["rank"][2]]
-        score = -abs(t3 - float(opts.get("target", 24))) + 1.5 * min(_leader_changes(sim), 6) \
-            - 4 * max(0, sim["done"][sim["rank"][1]] - sim["done"][sim["rank"][0]] - 4)
+        changes, corr = _quality(sim, n)
+        d = sim["done"]
+        rank = sorted(d, key=d.get)
+        score = (min(changes, 12) - 10 * abs(corr) - 2 * max(0, d[rank[1]] - d[rank[0]] - 3)
+                 - 20 * sim["stuck"] - 0.5 * abs(d[rank[2]] - target) + 2 * sim["crowd"])
+        if opts.get("debug"):
+            print(f"sub_race try {k}: lead changes {changes}, start->result corr {corr:+.2f}, stuck {sim['stuck']}, "
+                  f"crowd {sim['crowd']:.1f}, podium at {[round(d[i], 1) for i in rank[:3]]}, score {score:.1f}",
+                  flush=True)
         if best is None or score > best[0]:
-            best = (score, sim, seed * 1000 + k)
+            best = (score, sim, seed * 1000 + k, changes, corr)
     if best is None:
         raise SystemExit("sub_race: no course finished; try another seed")
-    _, sim, sub = best
-    frames, done, rank, finish = sim["frames"], sim["done"], sim["rank"], sim["finish"]
-    t_end_race = len(frames) / FPS
-    dur = t_end_race + 3.6
-    pics = [_avatar(s["pic"], names[i], cols[i], 64) for i, s in enumerate(racers)]
-    pics_big = [_avatar(racers[i]["pic"], names[i], cols[i], 160) for i in rank[:3]]
+    _, sim, sub, changes, corr = best
+    P, frames, vels, done, finish = sim["P"], sim["frames"], sim["vels"], sim["done"], sim["finish"]
+    rank = sorted(done, key=done.get)
+    t_end = len(frames) / FPS
+    dur = t_end + 3.6
+    nf = int(dur * FPS)
+    cams = _camera(sim, n)
+    wall = seed % len(WALL_NAMES)
+    rel = sim["release"]
 
-    # camera: the leader sits low in the view so the pack behind is on screen; never scrolls back up
-    view_h = VIEW_Y1 - VIEW_Y0
-    cams, cam = [], 300 - 0.62 * view_h
-    for fi, (fr, _) in enumerate(frames):
-        un = [y for i, (x, y, a) in zip(sim["order"], fr) if i not in done or done[i] > fi / FPS]
-        lead = max(un) if un else finish
-        target = min(lead, finish + 120) - 0.7 * view_h
-        cam = max(cam, cam + (target - cam) * 0.08)
-        cams.append(cam)
+    # the hits that ring (rate-limited): the stage lights exactly the ones the sound plays
+    last_piece, recent, rings = {}, [], []
+    for t, k, v, i, hx, hy in sorted(sim["hits"]):
+        if t - last_piece.get(k, -1) < 0.07:
+            continue
+        recent = [q for q in recent if t - q < 1.0]
+        if len(recent) >= 16:
+            continue
+        last_piece[k] = t
+        recent.append(t)
+        rings.append((t, k, v, hx, hy))
 
-    # sound: soft clicks on hits (rate-limited), a bell per podium place, a chord at the end
+    work = out[:-4] + "_race3d"
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    hits_at = {}
+    for t, k, v, hx, hy in rings:
+        hits_at.setdefault(min(nf - 1, int(t * FPS)), []).append([k, round(hx, 3), round(hy, 3), round(v, 2)])
+    shown = [i for i, p in enumerate(P) if max(p["ay"], p["by"]) + p["h"] > finish + 0.02]
+    remap = {k: j for j, k in enumerate(shown)}
+    fdata = []
+    for fi in range(nf):
+        f = min(fi, len(frames) - 1)
+        m = []
+        for i in range(n):
+            x, y = frames[f][i]
+            gone = i in done and y < finish - 1.2
+            m.append([round(float(x), 4), round(float(y), 4), round(float(vels[f][i, 0]), 3),
+                      round(float(vels[f][i, 1]), 3), 0 if gone else 1])
+        fdata.append(dict(m=m, hits=[[remap[h[0]]] + h[1:] for h in hits_at.get(fi, []) if h[0] in remap],
+                          cam=[round(c, 4) for c in cams[f]]))
+    racer_js = []
+    for i, s in enumerate(racers):
+        fp = os.path.join(work, f"face_{i}.png")
+        _face(s["pic"], names[i], cols[i], 256, fp)
+        h = hues[i]
+        racer_js.append(dict(pic=fp, col=[_hex(colorsys.hsv_to_rgb(h, 0.9, 0.95)), _hex(colorsys.hsv_to_rgb(h, 0.25, 1)),
+                                         _hex(colorsys.hsv_to_rgb((h + 0.08) % 1, 0.9, 0.55))]))
+    race = dict(w=W, h=H, pad=list(PAD), wall=wall, R=R, face=0.84, wide=WIDE, fps=FPS, release=rel, finish=finish,
+                gate=0.0, racers=racer_js, frames=fdata,
+                pieces=[dict(x=round(P[k]["x"], 4), y=round(P[k]["y"], 4), a=round(P[k]["a"], 4), midi=P[k]["midi"],
+                             kind=P[k]["kind"]) for k in shown])
+    js = os.path.join(work, "race.json")
+    with open(js, "w") as f:
+        json.dump(race, f)
+
+    # render the 3D frames in parallel chunks (each warms up 20 frames before its first)
+    procs = int(opts.get("procs", 3))
+    fdir = os.path.join(work, "frames")
+    only = opts.get("only")
+    lo_f, hi_f = (int(v) for v in str(only).split(",")) if only else (0, nf)
+    cuts = np.linspace(lo_f, hi_f, procs + 1).astype(int)
+    ps = [subprocess.Popen(["node", CAPTURE, GAME, js, fdir, str(cuts[k]), str(cuts[k + 1])],
+                           stdout=open(os.path.join(work, f"log{k}.txt"), "w"), stderr=subprocess.STDOUT)
+          for k in range(procs)]
+    if any(p.wait() for p in ps):
+        raise RuntimeError("race3d capture failed: see " + work + "/log*.txt")
+
+    # sound: the game's instruments on every ring; a 3-2-1 and an arpeggio at the start; a chord at the end
     mix = sound.Mix(dur + 0.5)
-    last_hit = -1
-    for t, s_, i in sim["hits"]:
-        if t - last_hit > 0.045:
-            mix.add(t, sound.tone(880 * 2 ** (rng.randint(0, 7) / 12), 0.12, 0.05 + 0.08 * s_, decay=30))
-            last_hit = t
-    mix.add(sim["release"], sound.whoosh(0.5, 0.25, seed))
-    for p, i in enumerate(rank[:3]):
-        mix.add(done[i], sound.bell([1046.5, 880, 784][p], 1.6, 0.35))
-    mix.add(t_end_race + 0.1, sound.win(0.4))
-    mix.buf = sound.reverb(mix.buf, 1.4, 0.2)
+    for t, k, v, hx, hy in rings:
+        mix.add(t, sound.instrument(P[k]["kind"], P[k]["midi"], min(1.0, 0.25 + v / 6)))
+    for t, v in sim["clacks"][::2]:
+        mix.add(t, sound.instrument("glass", 96, min(0.22, v / 20)))
+    for tt in (rel - 2.4, rel - 1.6, rel - 0.8):
+        mix.add(tt, sound.instrument("bell", 67, 0.8))
+    for j, m in enumerate((60, 64, 67, 72, 76)):
+        mix.add(rel + j * 0.07, sound.instrument("crystal", m, 0.7))
+    for p_, i in enumerate(rank[:3]):
+        mix.add(done[i], sound.instrument("bell", [84, 79, 76][p_], 0.9))
+    for j, m in enumerate((48, 60, 64, 67, 72)):
+        mix.add(t_end + 0.1 + j * 0.05, sound.instrument("tongue" if m < 60 else "glass", m, 0.8))
+    mix.buf = sound.reverb(mix.buf, 1.9, 0.3)
     wav = out[:-4] + ".wav"
     mix.write(wav)
 
-    v = Video(out, wav, FPS)
-    ctx = v.ctx
-    for fi in range(int(dur * FPS)):
+    # composite: the 3D frame, a dark band behind the caption, the caption, the podium row, the end card
+    pics = [pil_to_surface(_face(s["pic"], names[i], cols[i], 160)) for i, s in enumerate(racers)]
+    pics_big = [pil_to_surface(_face(racers[i]["pic"], names[i], cols[i], 320)) for i in rank[:3]]
+    vid = Video(out, wav, FPS)
+    ctx = vid.ctx
+    for fi in range(lo_f, hi_f):
         t = fi / FPS
-        fr, sp = frames[min(fi, len(frames) - 1)]
-        cam = cams[min(fi, len(cams) - 1)]
-        g = cairo.LinearGradient(0, 0, 0, H)
-        g.add_color_stop_rgb(0, 0.07, 0.08, 0.13); g.add_color_stop_rgb(1, 0.04, 0.05, 0.08)
-        ctx.set_source(g); ctx.paint()
-        L.board(ctx, X0, VIEW_Y0, X1, VIEW_Y1, (0.12, 0.14, 0.2), grid=0)
-        ctx.save()
-        ctx.rectangle(X0 - 14, VIEW_Y0 - 14, X1 - X0 + 28, view_h + 28)
-        ctx.clip()
-        ctx.translate(0, VIEW_Y0 - cam)
-        # finish line: a checkered strip
-        sq = 22
-        for k in range(int((X1 - X0) / sq) + 1):
-            for row in range(2):
-                ctx.set_source_rgb(*((0.95, 0.95, 0.95) if (k + row) % 2 else (0.1, 0.1, 0.12)))
-                ctx.rectangle(X0 + k * sq, finish - sq + row * sq, sq, sq)
-                ctx.fill()
-        if t < sim["release"]:
-            ctx.set_source_rgba(1, 0.84, 0.3, 0.9 if int(t * 4) % 2 else 0.5)
-            ctx.set_line_width(10); ctx.move_to(X0, 300); ctx.line_to(X1, 300); ctx.stroke()
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        for a, b, r in sim["segs"]:
-            ctx.set_source_rgb(0.62, 0.68, 0.82)
-            ctx.set_line_width(2 * r + 4); ctx.move_to(*a); ctx.line_to(*b); ctx.stroke()
-        for x, y, r in sim["pegs"]:
-            if cam - 40 < y < cam + view_h + 40:
-                gr = cairo.RadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r + 2)
-                gr.add_color_stop_rgb(0, 1, 1, 1); gr.add_color_stop_rgb(1, 0.55, 0.62, 0.8)
-                ctx.set_source(gr); ctx.arc(x, y, r + 2, 0, 2 * math.pi); ctx.fill()
-        for (sx, sy, half, w), ang in zip(sim["spins"], sp):
-            dx, dy = math.cos(ang) * half, math.sin(ang) * half
-            ctx.set_source_rgb(1, 0.6, 0.25); ctx.set_line_width(22)
-            ctx.move_to(sx - dx, sy - dy); ctx.line_to(sx + dx, sy + dy); ctx.stroke()
-            ctx.set_source_rgb(0.95, 0.95, 1); ctx.arc(sx, sy, 9, 0, 2 * math.pi); ctx.fill()
-        for i, (x, y, a) in sorted(zip(sim["order"], fr), key=lambda z: z[1][1]):
-            if cam - 2 * R < y < cam + view_h + 2 * R:
-                _draw_pic(ctx, pics[i], x, y, R, cols[i], 5)      # upright: faces must stay readable
-        ctx.restore()
-
-        # caption (the drama goes here) and the podium row under it
+        im = Image.open(os.path.join(fdir, f"{fi:05d}.jpg")).convert("RGBA")
+        ctx.set_source_surface(pil_to_surface(im), 0, 0)
+        ctx.paint()
+        g = cairo.LinearGradient(0, 0, 0, ROOM_Y0 + 20)
+        g.add_color_stop_rgba(0, 0.03, 0.03, 0.05, 0.82); g.add_color_stop_rgba(0.75, 0.03, 0.03, 0.05, 0.6)
+        g.add_color_stop_rgba(1, 0.03, 0.03, 0.05, 0)
+        ctx.set_source(g); ctx.rectangle(0, 0, W, ROOM_Y0 + 20); ctx.fill()
         fin = [i for i in rank if done[i] <= t]
-        if t < sim["release"]:
-            cap = [("Find yourself! ", L.GOLD), ("Race starts…", L.WHITE)]
+        if t < rel:
+            cap = [("Find yourself! ", L.GOLD), (f"Starts in {max(1, math.ceil(rel - t - 0.2))}", L.WHITE)]
         elif not fin:
             cap = [(f"{n} subscribers ", L.GOLD), ("race to the finish", L.WHITE)]
         elif len(fin) == 1:
@@ -326,49 +493,53 @@ def make(out, seed=1, **opts):
         else:
             cap = [("The podium ", L.WHITE), ("is set!", L.GOLD)]
         L.caption(ctx, cap, size=64)
-        for p in range(3):
-            cx, cy = W / 2 + (p - 1) * 250, 370
-            if p < len(fin):
-                k = pop_scale(t - done[fin[p]], 0.3)
-                _draw_pic(ctx, pics[fin[p]], cx, cy, 44 * max(k, 0.05), MEDAL[p], 6, 0, shadow=False)
-                text(ctx, names[fin[p]], cx, cy + 82, 26, font=L.FONT, col=L.WHITE, max_w=230)
+        for p_ in range(3):
+            cx, cy = W / 2 + (p_ - 1) * 250, 345
+            if p_ < len(fin):
+                kk = pop_scale(t - done[fin[p_]], 0.3)
+                _ring(ctx, pics[fin[p_]], cx, cy, 42 * max(kk, 0.05), MEDAL[p_], 6)
+                text(ctx, names[fin[p_]], cx, cy + 76, 26, font=L.FONT, col=L.WHITE, max_w=230)
             else:
-                ctx.set_source_rgba(1, 1, 1, 0.08); ctx.arc(cx, cy, 44, 0, 2 * math.pi); ctx.fill()
-                ctx.set_source_rgb(*MEDAL[p]); ctx.set_line_width(4); ctx.arc(cx, cy, 44, 0, 2 * math.pi); ctx.stroke()
-                text(ctx, str(p + 1), cx, cy + 16, 44, font=L.FONT, col=MEDAL[p])
-
-        # the end: the podium on the dimmed board
-        if t >= t_end_race:
-            ts = t - t_end_race
-            L.dim(ctx, X0, VIEW_Y0, X1, VIEW_Y1, min(0.86, ease(ts / 0.4) * 0.86))
-            for p, (dx, dy, rr) in enumerate(((0, 0, 125), (-280, 70, 95), (280, 110, 85))):
-                k = pop_scale(ts - 0.15 - 0.25 * (2 - p) * (p > 0), 0.35)
-                if k > 0.05:
+                ctx.set_source_rgba(0, 0, 0, 0.35); ctx.arc(cx, cy, 42, 0, 2 * math.pi); ctx.fill()
+                ctx.set_source_rgb(*MEDAL[p_]); ctx.set_line_width(4); ctx.arc(cx, cy, 42, 0, 2 * math.pi); ctx.stroke()
+                text(ctx, str(p_ + 1), cx, cy + 16, 44, font=L.FONT, col=MEDAL[p_])
+        if t >= t_end:                                           # the podium on the dimmed board
+            ts = t - t_end
+            L.dim(ctx, 40, ROOM_Y0 + 20, W - 40, ROOM_Y1, min(0.84, ease(ts / 0.4) * 0.84))
+            for p_, (dx, dy, rr) in enumerate(((0, 0, 125), (-280, 70, 95), (280, 110, 85))):
+                kk = pop_scale(ts - 0.15 - 0.25 * (2 - p_) * (p_ > 0), 0.35)
+                if kk > 0.05:
                     cx, cy = W / 2 + dx, 760 + dy
-                    _draw_pic(ctx, pics_big[p], cx, cy, rr * k, MEDAL[p], 9)
-                    text(ctx, ["1st", "2nd", "3rd"][p], cx, cy + rr + 62, 46 * k, font=L.FONT, col=MEDAL[p])
-                    text(ctx, names[rank[p]], cx, cy + rr + 108, 34 * k, font=L.FONT, col=L.WHITE, max_w=300)
+                    _ring(ctx, pics_big[p_], cx, cy, rr * kk, MEDAL[p_], 9)
+                    text(ctx, ["1st", "2nd", "3rd"][p_], cx, cy + rr + 62, 46 * kk, font=L.FONT, col=MEDAL[p_])
+                    text(ctx, names[rank[p_]], cx, cy + rr + 108, 34 * kk, font=L.FONT, col=L.WHITE, max_w=300)
             k2 = pop_scale(ts - 0.9, 0.35)
             if k2 > 0.05:
-                text(ctx, "Comment JOIN to race", W / 2, 1180, 72 * k2, font=L.FONT, col=L.GOLD, outline=7, outline_col=(0, 0, 0))
-                text(ctx, "in the next one!", W / 2, 1265, 72 * k2, font=L.FONT, col=L.GOLD, outline=7, outline_col=(0, 0, 0))
+                text(ctx, "Comment JOIN to race", W / 2, 1180, 72 * k2, font=L.FONT, col=L.GOLD, outline=7,
+                     outline_col=(0, 0, 0))
+                text(ctx, "in the next one!", W / 2, 1265, 72 * k2, font=L.FONT, col=L.GOLD, outline=7,
+                     outline_col=(0, 0, 0))
             k3 = pop_scale(ts - 1.5, 0.35)
             if k3 > 0.05:
                 text(ctx, "and subscribe · did you find yourself?", W / 2, 1360, 38 * k3, font=L.FONT,
                      col=(0.88, 0.9, 0.95), bold=False, max_w=860)
-        v.emit()
-    v.close()
+        vid.emit()
+    vid.close()
+    if not opts.get("keep"):
+        shutil.rmtree(fdir, ignore_errors=True)
     top = [names[i] for i in rank[:3]]
     return {
-        "length_s": round(dur, 2),
+        "length_s": round((hi_f - lo_f) / FPS, 2),
         "params": {"racers": n, "sub": sub, "podium": top, "t_podium": round(done[rank[2]], 2),
-                   "lead_changes": _leader_changes(sim)},
+                   "wall": WALL_NAMES[wall], "lead_changes": changes, "start_corr": round(corr, 2),
+                   "crowd": round(sim["crowd"], 1), "pieces": len(shown), "engine": "fallintune"},
         "title": rng.choice(TITLES).format(n=n),
-        "description_extra": (f"{n} of our subscribers raced, each as a marble with their profile picture "
-                              f"(our subscribers and everyone who commented JOIN). "
+        "description_extra": (f"{n} of our subscribers raced, each as a glass marble with their profile picture "
+                              f"(our subscribers and everyone who commented JOIN), down a wall of musical instruments: "
+                              f"every bounce rings the instrument it hits. "
                               f"Congrats {top[0]} (1st), {top[1]} (2nd) and {top[2]} (3rd)! "
                               "Want to race in the next one? Comment JOIN on any of our Shorts and subscribe! "
                               "Rather not be in it? Comment \"skip me\"."),
-        "tags": ["marble race", "subscriber race", "satisfying", "race", "physics", "who wins"],
+        "tags": ["marble race", "subscriber race", "satisfying", "marble music", "race", "physics", "who wins"],
         "hashtags": "#shorts #marblerace #satisfying",
     }
