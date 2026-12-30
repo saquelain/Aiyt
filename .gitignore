@@ -16,3 +16,4 @@ manifest.jsonl.lock
 
 # node deps (installed at build time)
 node_modules/
+*.blend1
