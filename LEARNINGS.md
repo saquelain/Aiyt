@@ -356,6 +356,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D31-6 | stop_levels | 01-01 01:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test batch 2, flat (watch)**, 3.99/5.99/7.99, 11.2s; later slot; scheduled |
 | D31-5 | stop_timer | 01-01 06:00 | Only 1 in 1000 can stop at 4.99 ⏱️ | | | **3D test batch 2, `look=3d`** (teal), 0.75×, 9.9s; later slot; scheduled |
 | D31-7 | rps_underdog | 01-01 07:45 | Rock Paper Scissors: 1 Rock vs 44 Pieces 🪨 | | | rock up to 23, back to 1, then all 45; 22.6s; scheduled |
+| D31-9 | mega_rings | 01-01 08:45 | Can it escape all 1500 rings? 😳 | | | second mega_rings, no New Year ending, out in 21.9 s, 24.9s; fills the ai_learns slot; scheduled |
 
 ## What the data says so far
 
