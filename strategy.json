@@ -27,8 +27,8 @@
     },
     {
       "format": "marble_music",
-      "count": 1,
-      "what": "3D marble music, public-domain melodies (approved 12-28). 8-15 min to render: start it first. New seed and songs each day"
+      "count": 2,
+      "what": "3D marble music, public-domain melodies (approved 12-28). TWO a day since 12-30 (owner: \"give marble music a second daily slot\", after D29-13 got 2,252 views at 22h). Each day: one `--opt mode=guess` (one long song that is never named on screen: \"Name this song\"; its description doesn't name it either; `run.py replies` answers every comment: right, wrong or a hint) and one other, alternating `--opt mode=long` (one long song, named on screen) and the 5-song list (default). Each takes ~2.5-3 h to render: start the first at the start of the run, the second as soon as the first is done (never both at once). New seed and song each day; don't repeat a guess song within 4 days. Compare the three modes on 01-05 (LEARNINGS.md Decisions)"
     },
     {
       "format": "flag_battle",
@@ -42,8 +42,8 @@
     },
     {
       "format": "ai_learns",
-      "count": 1,
-      "what": "The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, make rps_underdog or mega_rings instead (whichever isn't used that day; 12-29: scheduled runs have no access to it); never leave it empty."
+      "count": 0,
+      "what": "0 since 12-30: its slot went to the second marble_music Short. Weak on its own numbers (75, 321, 903, 315, 190, 143 views, 0-5 likes) and scheduled runs can't reach the private repo (403). Back to 1 if the repo becomes reachable and a new sim beats 1,000. The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, make rps_underdog or mega_rings instead (whichever isn't used that day; 12-29: scheduled runs have no access to it); never leave it empty."
     },
     {
       "format": "new",

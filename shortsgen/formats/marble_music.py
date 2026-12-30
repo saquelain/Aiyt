@@ -63,6 +63,73 @@ SONGS = {
         (60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4),
         (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4)]),
 }
+# Longer versions for the one-song modes (owner 12-30: "increase the time of the song"; play one long
+# song; or don't name it and ask for it in the comments). Same public-domain pieces, fuller phrases.
+LONG = {
+    "fur_elise": (0.19, [
+        (76, 1), (75, 1), (76, 1), (75, 1), (76, 1), (71, 1), (74, 1), (72, 1), (69, 3),
+        (60, 1), (64, 1), (69, 1), (71, 3), (64, 1), (68, 1), (71, 1), (72, 3),
+        (64, 1), (76, 1), (75, 1), (76, 1), (75, 1), (76, 1), (71, 1), (74, 1), (72, 1), (69, 3),
+        (60, 1), (64, 1), (69, 1), (71, 3), (64, 1), (72, 1), (71, 1), (69, 3),
+        (71, 1), (72, 1), (74, 1), (76, 3), (67, 1), (77, 1), (76, 1), (74, 3),
+        (65, 1), (76, 1), (74, 1), (72, 3), (64, 1), (74, 1), (72, 1), (71, 3),
+        (64, 1), (76, 1), (75, 1), (76, 1), (75, 1), (76, 1), (71, 1), (74, 1), (72, 1), (69, 3),
+        (60, 1), (64, 1), (69, 1), (71, 3), (64, 1), (72, 1), (71, 1), (69, 4)]),
+    "ode_to_joy": (0.155, [
+        (64, 2), (64, 2), (65, 2), (67, 2), (67, 2), (65, 2), (64, 2), (62, 2),
+        (60, 2), (60, 2), (62, 2), (64, 2), (64, 3), (62, 1), (62, 4),
+        (64, 2), (64, 2), (65, 2), (67, 2), (67, 2), (65, 2), (64, 2), (62, 2),
+        (60, 2), (60, 2), (62, 2), (64, 2), (62, 3), (60, 1), (60, 4),
+        (62, 2), (62, 2), (64, 2), (60, 2), (62, 2), (64, 1), (65, 1), (64, 2), (60, 2),
+        (62, 2), (64, 1), (65, 1), (64, 2), (62, 2), (60, 2), (62, 2), (55, 4),
+        (64, 2), (64, 2), (65, 2), (67, 2), (67, 2), (65, 2), (64, 2), (62, 2),
+        (60, 2), (60, 2), (62, 2), (64, 2), (62, 3), (60, 1), (60, 4)]),
+    "twinkle": (0.16, [
+        (60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4),
+        (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4),
+        (67, 2), (67, 2), (65, 2), (65, 2), (64, 2), (64, 2), (62, 4),
+        (67, 2), (67, 2), (65, 2), (65, 2), (64, 2), (64, 2), (62, 4),
+        (60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4),
+        (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4)]),
+    "mountain_king": (0.17, [
+        (59, 1), (61, 1), (62, 1), (64, 1), (66, 1), (62, 1), (66, 2),
+        (65, 1), (61, 1), (65, 2), (64, 1), (60, 1), (64, 2),
+        (59, 1), (61, 1), (62, 1), (64, 1), (66, 1), (62, 1), (66, 1), (71, 1),
+        (69, 1), (66, 1), (62, 1), (66, 1), (69, 4),
+        (59, 1), (61, 1), (62, 1), (64, 1), (66, 1), (62, 1), (66, 2),
+        (65, 1), (61, 1), (65, 2), (64, 1), (60, 1), (64, 2),
+        (59, 1), (61, 1), (62, 1), (64, 1), (66, 1), (62, 1), (66, 1), (71, 1),
+        (69, 1), (66, 1), (62, 1), (66, 1), (69, 4)]),
+    "turkish_march": (0.15, [
+        (71, 1), (69, 1), (68, 1), (69, 1), (72, 4), (74, 1), (72, 1), (71, 1), (72, 1), (76, 4),
+        (77, 1), (76, 1), (75, 1), (76, 1), (83, 1), (81, 1), (80, 1), (81, 1),
+        (83, 1), (81, 1), (80, 1), (81, 1), (84, 4), (81, 2), (84, 2),
+        (71, 1), (69, 1), (68, 1), (69, 1), (72, 4), (74, 1), (72, 1), (71, 1), (72, 1), (76, 4),
+        (77, 1), (76, 1), (75, 1), (76, 1), (83, 1), (81, 1), (80, 1), (81, 1),
+        (83, 1), (81, 1), (80, 1), (81, 1), (84, 6)]),
+    "nachtmusik": (0.15, [
+        (67, 2), (62, 1), (67, 2), (62, 1), (67, 1), (62, 1), (67, 1), (71, 1), (74, 5),
+        (72, 2), (69, 1), (72, 2), (69, 1), (72, 1), (69, 1), (66, 1), (69, 1), (62, 5),
+        (67, 2), (62, 1), (67, 2), (62, 1), (67, 1), (62, 1), (67, 1), (71, 1), (74, 5),
+        (72, 2), (69, 1), (72, 2), (69, 1), (72, 1), (69, 1), (66, 1), (69, 1), (67, 5)]),
+    "lullaby": (0.18, [
+        (64, 1), (64, 1), (67, 3), (64, 1), (64, 1), (67, 3), (64, 1), (67, 1), (72, 2), (71, 2), (69, 2), (69, 1), (67, 3),
+        (62, 1), (64, 1), (65, 2), (62, 2), (62, 1), (64, 1), (65, 3), (62, 1), (65, 1), (71, 1), (69, 1), (67, 2), (71, 2), (72, 3),
+        (60, 1), (60, 1), (72, 3), (69, 1), (65, 1), (67, 3), (64, 1), (60, 1), (65, 1), (67, 1), (69, 1), (67, 3),
+        (60, 1), (60, 1), (72, 3), (69, 1), (65, 1), (67, 3), (64, 1), (60, 1), (65, 1), (64, 1), (62, 1), (60, 4)]),
+}
+# names people may write in a comment, for the replies to "name this song" (run.py replies)
+ALIASES = {
+    "fur_elise": ["fur elise", "fur elisa", "fuer elise", "elise", "for elise", "for elisa"],
+    "ode_to_joy": ["ode to joy", "ode of joy", "ode an die freude", "9th symphony", "ninth symphony", "symphony no 9", "symphony 9"],
+    "fifth": ["5th symphony", "fifth symphony", "symphony no 5", "symphony 5", "beethoven 5"],
+    "mountain_king": ["mountain king", "hall of the mountain", "peer gynt", "in the hall"],
+    "turkish_march": ["turkish march", "rondo alla turca", "alla turca", "turkish rondo"],
+    "nachtmusik": ["kleine nachtmusik", "nachtmusik", "little night music", "serenade no 13", "eine kleine"],
+    "lullaby": ["brahms lullaby", "lullaby", "wiegenlied", "cradle song", "lullaby and goodnight"],
+    "twinkle": ["twinkle", "little star", "abc song", "alphabet song", "baa baa", "ah vous dirai"],
+}
+MODES = ("list", "guess", "long")
 WALLS = [  # wall colour, tile grid, exposure, key light, fill
     ("#5d6196", False, 0.9, 1.7, 0.18),     # lavender plaster
     ("#3f9a94", True, 0.9, 1.6, 0.18),      # teal tiles
@@ -74,6 +141,16 @@ TITLES = [
     "5 melodies everyone knows 🎵 can you name them all?",
     "Name all 5 songs 🎵 every bounce is one note",
     "Marble music: 5 famous melodies 🎵 how many do you know?",
+]
+
+TITLES_GUESS = [
+    "Can you name this song? 🎵 every bounce is one note",
+    "Name this song in the comments 🎵",
+    "Everyone knows this song 🎵 but can you name it?",
+]
+TITLES_LONG = [
+    "{name} on one marble 🎵 every bounce is one note",
+    "{name}, but it's a marble 🎵",
 ]
 
 
@@ -266,8 +343,11 @@ BPY = os.environ.get("BPY", "/home/user/bvenv/bin/python")   # Python 3.11 venv 
 
 def make(out, seed=1, **opts):
     rng = random.Random(seed * 7349 + 5)
-    n_songs = int(opts.get("songs", 5))
-    pool = list(SONGS)
+    mode = opts.get("mode", "list")
+    assert mode in MODES, f"mode must be one of {MODES}"
+    one = mode != "list"                          # guess / long: one long song
+    n_songs = 1 if one else int(opts.get("songs", 5))
+    pool = list(LONG) if one else list(SONGS)
     rng.shuffle(pool)
     if opts.get("pick"):
         pool = opts["pick"].split(",")
@@ -282,7 +362,7 @@ def make(out, seed=1, **opts):
     notes, times, song_of, ends = [], [], [], []
     t = lead
     for si, key in enumerate(picks):
-        _, _, unit, mel = SONGS[key]
+        unit, mel = LONG[key] if one else SONGS[key][2:]
         for j, (m, u) in enumerate(mel):
             notes.append(m); times.append(t); song_of.append(si)
             t += u * unit + (gap if j == len(mel) - 1 else 0)
@@ -299,6 +379,8 @@ def make(out, seed=1, **opts):
     cols = []
     for m, si in zip(notes, song_of):
         h = hue0 + si * 0.21 + 0.08 * (m - lo) / max(1, hi - lo)
+        if one:                                   # one song: the colour drifts along the board instead
+            h = hue0 + 0.55 * len(cols) / len(notes) + 0.06 * (m - lo) / max(1, hi - lo)
         cols.append(_hex(_hsv(h, 0.78, 1.0)))
 
     def fit(sub, vx, k):
@@ -354,7 +436,7 @@ def make(out, seed=1, **opts):
     for j in range(120):
         vx = 2.6 + 0.4 * (j % 4) + rng.uniform(-0.1, 0.1)     # a narrow, dense column that fits the view
         k = 3.4 + 0.8 * ((j // 4) % 4) + rng.uniform(-0.1, 0.1)
-        r = fit(seed * 100 + j, vx, k)
+        r = fit(seed * 100 + j + (1000 * attempt if one else 0), vx, k)   # one song: a retry tries other paths
         if best is None or r[:2] < best[:2]:
             best = r
         if r[0] == 0 and r[1] < 1.0:
@@ -415,7 +497,7 @@ def make(out, seed=1, **opts):
     if opts.get("engine", "blender") == "blender" and os.path.exists(BPY):
         # real Blender (Cycles path tracing): soft area shadows, real glass; see marble/blender_render.py
         plan["blender_scale"] = float(opts.get("bscale", 0.5)) * scale
-        plan["samples"] = int(opts.get("samples", 16))
+        plan["samples"] = int(opts.get("samples", 8))      # 8 looks the same as 16 after denoising (12-30), half the time
         with open(work + ".json", "w") as f:
             json.dump(plan, f)
         span = [0, len(frames) - 1] if not last else [int(v) for v in str(last).split(",")]
@@ -471,9 +553,18 @@ def make(out, seed=1, **opts):
         g = cairo.LinearGradient(0, 120, 0, 700)
         g.add_color_stop_rgba(0, 0, 0, 0, 0.55); g.add_color_stop_rgba(1, 0, 0, 0, 0)
         ctx.set_source(g); ctx.rectangle(0, 0, W, 700); ctx.fill()
-        L.caption(ctx, [(f"{n_songs} melodies ", L.GOLD), ("everyone knows", L.WHITE)], y=245, size=66)
-        text(ctx, "Can you name them all?", W / 2, 305, 44, font=L.FONT, col=(0.92, 0.92, 0.96), bold=False)
-        for si in range(n_songs):
+        if mode == "guess":                            # the song is never named on screen: it's the comment question
+            L.caption(ctx, [("Name ", L.GOLD), ("this song", L.WHITE)], y=245, size=72)
+            text(ctx, "Comment your answer, we reply to every one", W / 2, 310, 40, font=L.FONT,
+                 col=(0.92, 0.92, 0.96), bold=False, max_w=940)
+        elif mode == "long":
+            L.caption(ctx, [(names[0], L.GOLD)], y=245, size=70)
+            text(ctx, "on one marble, every bounce is one note", W / 2, 310, 40, font=L.FONT,
+                 col=(0.92, 0.92, 0.96), bold=False, max_w=940)
+        else:
+            L.caption(ctx, [(f"{n_songs} melodies ", L.GOLD), ("everyone knows", L.WHITE)], y=245, size=66)
+            text(ctx, "Can you name them all?", W / 2, 305, 44, font=L.FONT, col=(0.92, 0.92, 0.96), bold=False)
+        for si in range(0 if one else n_songs):
             y = 385 + si * 54
             text(ctx, f"{si + 1}:", 120, y, 42, font=L.FONT, col=L.WHITE, align="left")
             if t >= ends[si]:
@@ -484,12 +575,15 @@ def make(out, seed=1, **opts):
                 text(ctx, "?", 175, y, 42, font=L.FONT, col=L.GOLD, align="left")
         if t >= end:
             ts = t - end
+            q, sub_q = {"guess": ("What song was it?", "comment it, we'll tell you if you're right"),
+                        "long": ("Which song should it play next?", "comment a classical piece")}.get(
+                mode, ("How many did you get?", f"comment 0 to {n_songs}"))
             kk = pop_scale(ts - 0.2, 0.35)
             if kk > 0.05:
-                text(ctx, "How many did you get?", W / 2, 1020, 76 * kk, font=L.FONT, col=L.GOLD, outline=7, outline_col=(0, 0, 0))
+                text(ctx, q, W / 2, 1020, 76 * kk, font=L.FONT, col=L.GOLD, outline=7, outline_col=(0, 0, 0), max_w=980)
             k2 = pop_scale(ts - 0.7, 0.35)
             if k2 > 0.05:
-                text(ctx, f"comment 0 to {n_songs}", W / 2, 1110, 50 * k2, font=L.FONT, col=L.WHITE)
+                text(ctx, sub_q, W / 2, 1110, 50 * k2, font=L.FONT, col=L.WHITE, max_w=980)
         v.emit()
     v.close()
     if not opts.get("keep"):
@@ -497,11 +591,15 @@ def make(out, seed=1, **opts):
         os.remove(work + ".json")
     return {
         "length_s": round(dur, 2),
-        "params": {"attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "clearance": round(clear, 2), "shortened": shortened,
+        "params": {"mode": mode, "attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "clearance": round(clear, 2), "shortened": shortened,
                    "wall": wall[0]},
-        "title": rng.choice(TITLES),
-        "description_extra": "Every bounce plays one note. All melodies are public domain (" +
-                       ", ".join(f"{SONGS[s][0]} by {SONGS[s][1]}" for s in picks) + "), played by our own synth.",
+        "title": rng.choice(TITLES_GUESS if mode == "guess" else
+                            [t.format(name=names[0]) for t in TITLES_LONG] if mode == "long" else TITLES),
+        # guess: the description must not give the answer away (the replies do, run.py replies)
+        "description_extra": ("Every bounce plays one note of a famous public-domain classical melody, played by our "
+                              "own synth. Can you name it? Comment your answer, we reply to every one." if mode == "guess" else
+                              "Every bounce plays one note. All melodies are public domain (" +
+                              ", ".join(f"{SONGS[s][0]} by {SONGS[s][1]}" for s in picks) + "), played by our own synth."),
         "tags": ["marble music", "satisfying", "guess the song", "music", "3d animation", "asmr", "classical music"],
         "hashtags": "#shorts #marblemusic #satisfying #guessthesong",
     }

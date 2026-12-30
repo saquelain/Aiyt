@@ -251,6 +251,97 @@ def cmd_submissions(a):
     print(f"{n} comment(s) on {len(vids)} makeover video(s)")
 
 
+def _norm(t):
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t.lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return " " + re.sub(r"[^a-z0-9]+", " ", t).strip() + " "
+
+
+def reply_for(answer, text, cid):
+    import zlib
+    """The channel's reply to one comment on a 'Name this song' marble Short, or None to skip it."""
+    from shortsgen.formats.marble_music import SONGS, ALIASES
+    name, composer = SONGS[answer][0], SONGS[answer][1]
+    hint = "it's a nursery rhyme everyone learns as a kid" if answer == "twinkle" else f"it's by {composer}"
+    t = _norm(text)
+    named = [k for k, al in ALIASES.items() if any(f" {_norm(x).strip()} " in t for x in al)]
+    pick = zlib.crc32(cid.encode()) % 3                    # vary the wording (ids all end alike: hash the whole id)
+    full = name if answer == "twinkle" or composer in name else f"{name} by {composer}"
+    if answer in named and len(named) == 1:
+        return [f"✅ Yes! It's {full} 🎹 You got it!", f"✅ Correct! {full} 🎵 Great ear!",
+                f"✅ You got it: {full} 🎹"][pick]
+    if answer in named:
+        return f"One of those is right 😉 It's {full} 🎹"
+    if named:
+        other = SONGS[named[0]][0]
+        if SONGS[named[0]][1] == composer:
+            return f"Not {other}, but you're close: it's another piece by {composer} 👀"
+        return [f"Not {other} 👀 Listen once more! Hint: {hint}", f"Close, but not {other} 🎵 Hint: {hint}",
+                f"Nope, not {other} 😄 Try again! Hint: {hint}"][pick]
+    if answer == "twinkle" and " mozart " in t:
+        return "Mozart wrote variations on it 😉 but what is the song called?"
+    if answer != "twinkle" and f" {composer.lower()} " in t:
+        return f"Right composer! 🎹 But which piece by {composer} is it?"
+    for k, (_, c, _, _) in SONGS.items():
+        if c != composer and c.split()[-1].lower() != "composer" and f" {c.lower()} " in t:
+            return f"Not {c} 🎵 Hint: {hint}"
+    return [f"Thanks for watching! 🎵 Can you name the song? Hint: {hint}",
+            f"Thank you! 🎹 Do you know the song's name? Hint: {hint}",
+            f"Thanks! 🎵 Can you guess the song? Hint: {hint}"][pick]
+
+
+def cmd_replies(a):
+    """Reply to the comments on 'Name this song' marble Shorts (marble_music mode=guess; owner 12-30: if they
+    comment, we reply): right / wrong / a hint. One reply per comment thread, never twice (a thread that already
+    has a reply from the channel is skipped), no replies to links. --dry prints the replies without posting."""
+    from shortsgen import yt
+    api = yt.api()
+    me = api.channels().list(part="id", mine=True).execute()["items"][0]["id"]
+    rows = [r for r in load_jsonl(MANIFEST) if r.get("format") == "marble_music" and r.get("video_id")
+            and (r.get("params") or {}).get("mode") == "guess"]
+    if a.exp:
+        rows = [r for r in rows if r["exp"] == a.exp]
+    sent = seen = 0
+    for r in rows:
+        answer = r["params"]["songs"][0]
+        req = api.commentThreads().list(part="snippet,replies", videoId=r["video_id"], maxResults=100, textFormat="plainText")
+        while req is not None and sent < a.max:
+            try:
+                res = req.execute()
+            except Exception:                                 # not public yet, or comments off
+                print(f"{r['exp']:7} skipped (not public yet, or comments off)")
+                break
+            for it in res.get("items", []):
+                c = it["snippet"]["topLevelComment"]["snippet"]
+                if (c.get("authorChannelId") or {}).get("value") == me:
+                    continue
+                if any((x["snippet"].get("authorChannelId") or {}).get("value") == me
+                       for x in (it.get("replies") or {}).get("comments", [])):
+                    continue
+                if it["snippet"].get("totalReplyCount", 0) > len((it.get("replies") or {}).get("comments", [])):
+                    more = api.comments().list(part="snippet", parentId=it["id"], maxResults=100).execute()
+                    if any((x["snippet"].get("authorChannelId") or {}).get("value") == me for x in more.get("items", [])):
+                        continue
+                text = c["textDisplay"]
+                seen += 1
+                if "http" in text or "www." in text or len(text) > 400:
+                    continue
+                rep = reply_for(answer, text, it["id"])
+                if not rep:
+                    continue
+                print(f"{r['exp']:7} {text[:70]!r:74} -> {rep}")
+                if not a.dry:
+                    api.comments().insert(part="snippet", body={"snippet": {"parentId": it["id"], "textOriginal": rep}}).execute()
+                sent += 1
+                if sent >= a.max:
+                    break
+            req = api.commentThreads().list_next(req, res)
+    print(f"{'would send' if a.dry else 'sent'} {sent} repl{'y' if sent == 1 else 'ies'} "
+          f"({seen} new comment(s) on {len(rows)} 'name this song' Short(s))")
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -276,9 +367,14 @@ def main():
     c.add_argument("--limit", type=int, default=100)
     sm = sub.add_parser("submissions")
     sm.add_argument("--all", action="store_true", help="every comment, not only ones naming a website")
+    rp = sub.add_parser("replies")
+    rp.add_argument("--dry", action="store_true", help="print the replies, post nothing")
+    rp.add_argument("--exp", help="only this Short")
+    rp.add_argument("--max", type=int, default=60, help="replies per run (each costs 50 quota units)")
     a = ap.parse_args()
     {"make": cmd_make, "frames": cmd_frames, "upload": cmd_upload, "stats": cmd_stats, "report": cmd_report,
-     "plan": cmd_plan, "retention": cmd_retention, "channel": cmd_channel, "submissions": cmd_submissions}[a.cmd](a)
+     "plan": cmd_plan, "retention": cmd_retention, "channel": cmd_channel, "submissions": cmd_submissions,
+     "replies": cmd_replies}[a.cmd](a)
 
 
 if __name__ == "__main__":
