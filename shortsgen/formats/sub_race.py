@@ -65,7 +65,8 @@ OBST = {
     "pendulum": dict(parts=[(0.05, 0.47, 0.035, -math.pi / 2), (0.62, 0.62, 0.15, -math.pi / 2), (0, 0, 0.07, 0)],
                      reach=0.78, inst="tongue"),
 }
-KICK, MIN_UP_MOVING = 3.2, 0.2                 # a bumper adds 3.2 m/s; moving parts hop marbles less than pieces
+KICK, MIN_UP_MOVING = 3.2, 0.2
+STRETCH, OBST_P = (2, 4), 1.0                 # instrument rows between obstacle blocks; how often a block comes                 # a bumper adds 3.2 m/s; moving parts hop marbles less than pieces
 MEDAL = [(1.0, 0.8, 0.25), (0.8, 0.83, 0.88), (0.86, 0.55, 0.3)]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = os.path.join(ROOT, "out", "fallintune")
@@ -168,7 +169,7 @@ def _course(rng, length=60.0):
     deck = []
     while y > -length:
         kind = rng.choice(KINDS)
-        for _ in range(rng.randint(2, 4)):
+        for _ in range(rng.randint(*STRETCH)):
             row, x = [], -WIDE
             while True:
                 midi = rng.choice(PENTA)
@@ -204,7 +205,7 @@ def _course(rng, length=60.0):
             pieces += row
             y -= rng.uniform(0.62, 0.74)
         y -= 0.25
-        if y > -length + 3:                                      # a block of moving obstacles after every stretch
+        if y > -length + 3 and rng.random() < OBST_P:            # a block of moving obstacles after a stretch
             if not deck:
                 deck = ["wheel", "wheels", "spinner", "spinners", "bumper", "pendulum", "pendulums"]
                 rng.shuffle(deck)
@@ -387,6 +388,7 @@ def _run(n, seed, target):
 
 
 HW0, HW1 = WIDE + 0.3, WIDE + 0.55            # half width the camera shows: the board, up to pulled back
+CAM_RATE, CAM_LOW = 12.0, 0.25                 # how fast the camera follows; the leader sits this far below the middle
 
 
 def _camera(sim, n):
@@ -394,15 +396,23 @@ def _camera(sim, n):
     3rd place inside it, pulling back when they spread. Smoothed like the game's eye (k = 5 per second)."""
     frames, finish = sim["frames"], sim.get("finish", -1e9)
     asp = (ROOM_Y1 - ROOM_Y0) / W
-    k = 1 - math.exp(-5 / FPS)
+    k = 1 - math.exp(-CAM_RATE / FPS)
     hw, cy, out = HW0, -0.55, []
     for fi, fr in enumerate(frames):
-        if fi / FPS > sim["release"] + 0.2:
-            ys = sorted(max(float(y), finish - 0.35) for y in fr[:, 1])   # finished marbles wait at the line
-            lead, third = ys[0], ys[min(2, n - 1)]
+        t = fi / FPS
+        if t > sim["release"] + 0.2:
+            # the fight for the podium places still open: a finished marble stays in it for 0.7 s (its crossing),
+            # then the camera goes back up to the next ones; the finish line comes into view as they reach it
+            done = sim["done"]
+            gone = [i for i in range(n) if i in done and t > done[i] + 0.7]
+            left = sorted(float(fr[i, 1]) for i in range(n) if i not in gone)
+            if not left:
+                left = [finish]
+            ys = [max(y, finish - 0.35) for y in left]
+            lead, third = ys[0], ys[min(max(0, 2 - len(gone)), len(ys) - 1)]
             want = min(HW1, max(HW0, (third - lead + 1.0) / (2 * asp * 0.8)))
             hw += (want - hw) * k * 0.5
-            cy += (lead + 0.55 * hw * asp - cy) * k
+            cy += (max(lead + CAM_LOW * hw * asp, finish - 0.6 + hw * asp) - cy) * k
         out.append((0.0, cy, hw, hw * asp))
     return out
 
@@ -503,7 +513,7 @@ def make(out, seed=1, **opts):
         d = sim["done"]
         rank = sorted(d, key=d.get)
         score = (min(changes, 12) - 10 * abs(corr) - 2 * max(0, d[rank[1]] - d[rank[0]] - 3)
-                 - 20 * sim["stuck"] - 0.5 * abs(d[rank[2]] - target) + 2 * sim["crowd"])
+                 - 20 * sim["stuck"] - 0.5 * abs(d[rank[2]] - target) + 4 * sim["crowd"])
         if opts.get("debug"):
             print(f"sub_race try {k}: lead changes {changes}, start->result corr {corr:+.2f}, stuck {sim['stuck']}, "
                   f"crowd {sim['crowd']:.1f}, podium at {[round(d[i], 1) for i in rank[:3]]}, score {score:.1f}",
