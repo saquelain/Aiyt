@@ -130,11 +130,11 @@ ALIASES = {
     "twinkle": ["twinkle", "little star", "abc song", "alphabet song", "baa baa", "ah vous dirai"],
 }
 MODES = ("list", "guess", "long")
-WALLS = [  # wall colour, tile grid, exposure, key light, fill
-    ("#5d6196", False, 0.9, 1.7, 0.18),     # lavender plaster
-    ("#3f9a94", True, 0.9, 1.6, 0.18),      # teal tiles
-    ("#3a4150", False, 1.0, 1.9, 0.15),     # slate (graphite read as black in Blender)
-    ("#9d968c", False, 0.85, 1.6, 0.18),    # warm stone
+WALLS = [  # wall colour, tile grid, exposure, key light, fill. Dark since 12-30: the struck bars' glow shows
+    ("#2b2f3c", False, 1.0, 1.9, 0.15),     # graphite
+    ("#25305c", False, 1.0, 1.9, 0.15),     # midnight blue
+    ("#17474a", True, 1.0, 1.8, 0.15),      # dark teal tiles
+    ("#41264f", False, 1.0, 1.9, 0.15),     # plum
 ]
 MARBLES = [("#f4f6ff", "#2a62ff", "#18c37e"), ("#fff4ec", "#ff3b3b", "#ffb21e"), ("#f3fbff", "#7b2cff", "#22d3ee")]
 TITLES = [
@@ -163,7 +163,31 @@ def _hsv(h, s, v):
     return colorsys.hsv_to_rgb(h % 1, s, v)
 
 
-def _plan_path(notes_t, seed, vx, k, budget=600):
+def _choreo(gaps, starts, seed):
+    """One shape per phrase (owner, 12-30: left-right-left-right on every note was monotonous).
+    Per note: (shape, place in the shape, id of the shape). Shapes: `row` = level bars side by side, `stairs` =
+    even steps one way, `zig` = a zigzag that widens, `leap` = one wide arc across the board on a long note."""
+    rng = random.Random(seed * 13 + 1)
+    out, last, sid = [], None, -1
+    i, N = 0, len(gaps)
+    while i < N:
+        sid += 1
+        if gaps[i] > 0.5:
+            out.append(("leap", 0, sid))
+            i += 1
+            continue
+        stop = i + 1                                 # a shape ends at a long note, a new song or its own length
+        while stop < N and gaps[stop] <= 0.5 and stop not in starts:
+            stop += 1
+        kind = rng.choice([q for q in ("row", "stairs", "stairs", "zig") if q != last])
+        m = min(stop - i, rng.randint(*{"row": (3, 5), "stairs": (4, 7), "zig": (3, 4)}[kind]))
+        out += [(kind, j, sid) for j in range(m)]
+        last = kind
+        i += m
+    return out
+
+
+def _plan_path(notes_t, seed, vx, k, budget=600, moves=None):
     """notes_t: note times (s). Returns bounce points, outgoing velocities, normals, start velocity and
     the number of notes that could not be placed cleanly.
 
@@ -211,11 +235,11 @@ def _plan_path(notes_t, seed, vx, k, budget=600):
                 sx = max(0.5, min(vx * f, max(0.0, room) / nxt))
                 return np.array([dd * sx, (-drop + 0.5 * G * nxt * nxt) / nxt])
 
-            def ok(vo):
+            def ok(vo, graze=0.3):
                 n = vo - v_in
                 nn = np.linalg.norm(n) + 1e-9
                 # leaves on the side it came from, and the tube faces up (sits on its mounts the right way)
-                if not (vo @ n / (np.linalg.norm(vo) * nn) > 0.3 and n[1] / nn > 0.15):
+                if not (vo @ n / (np.linalg.norm(vo) * nn) > graze and n[1] / nn > 0.15):
                     return False
                 n = n / nn
                 tg = np.array([-n[1], n[0]])
@@ -257,6 +281,26 @@ def _plan_path(notes_t, seed, vx, k, budget=600):
             cands += [(dd, drop * fd, fx) for fd in (1.0, 0.6, 0.3, 0.0, -0.3) for fx in (0.7, 1.3) for dd in (d, -d)]
             cands += [(dd, drop * fd, 1.0) for fd in (0.6, 0.3, 0.0, -0.3) for dd in (d, -d)]
             good = []
+            wish = []
+            if moves:
+                kind, j, _ = moves[i]
+                away = -1 if p[0] > 0 else 1                       # the side with more room
+                run = away if j == 0 else d                        # a new shape starts towards the open side
+                if kind == "row":
+                    wish = [(run, st_, dr) for dr in (0.0, 0.12, 0.25) for st_ in (0.98, 1.1)]
+                elif kind == "stairs":
+                    wish = [(run, st_, dr) for dr in (0.5, 0.65, 0.4, 0.85) for st_ in (0.72, 0.85, 0.6, 1.0)]
+                elif kind == "zig":
+                    wide = 0.9 + 0.35 * j
+                    wish = [(-d, wide * q, dr) for dr in (0.7, 0.95, 0.5) for q in (1.0, 0.8, 1.2)]
+                else:
+                    wish = [(away, abs(p[0]) + q, dr) for dr in (0.5, 0.8, 1.2) for q in (1.5, 1.1, 0.7)]
+                if kind != "zig":                                  # out of room: turn round on a lower level
+                    wish += [(-run, st_, dr) for dr in (0.9, 1.15) for st_ in (0.8, 1.0, 1.2)]
+            for dd, stp, dr in wish:
+                vo = np.array([dd * stp / nxt, (-dr + 0.5 * G * nxt * nxt) / nxt])
+                if ok(vo, 0.12) and abs(p[0] + dd * stp) < XLIM - 0.4:
+                    good.append((dd, vo, clear(vo)))
             for dd, dr, fx in cands:
                 vo = out(dd, dr, fx)
                 if ok(vo) and abs(p[0] + vo[0] * nxt) < XLIM - 0.4:
@@ -373,7 +417,7 @@ def make(out, seed=1, **opts):
 
     # tubes: lower notes are longer (like real chimes); each song gets its own colour family
     lo, hi = min(notes), max(notes)
-    lens = np.array([1.25 - 0.45 * (m - lo) / max(1, hi - lo) for m in notes])
+    lens = np.array([0.92 - 0.24 * (m - lo) / max(1, hi - lo) for m in notes])
     rt = RT
     hue0 = rng.random()
     cols = []
@@ -385,7 +429,12 @@ def make(out, seed=1, **opts):
 
     def fit(sub, vx, k):
         """Plan the path, then shorten tubes the marble would pass through; (bad tubes, total cut, ...)."""
-        pts, vout, nrm, v0, invalid = _plan_path(times, sub, vx, k)
+        moves = _choreo(np.diff(np.append(times, times[-1] + 0.7)), starts, sub)
+        pts, vout, nrm, v0, invalid = _plan_path(times, sub, vx, k, moves=moves)
+        sg = np.sign(np.diff(pts[:, 0]))
+        turn = float(np.mean(sg[1:] != sg[:-1]))
+        if invalid or turn > 0.68:                      # not clean, or left-right on nearly every note again
+            return 100 + invalid, turn, sub, vx, k, lens0, (pts, vout, nrm, v0)
         ln = lens0.copy()
         centres = pts - nrm * (R + rt)
         tang = np.stack([-nrm[:, 1], nrm[:, 0]], 1)
@@ -429,17 +478,19 @@ def make(out, seed=1, **opts):
                     cut += 0.05
                 if dmin < 2 * rt + 0.06:
                     bad += 1
-        return bad, cut, sub, vx, k, ln, (pts, vout, nrm, v0)
+        return bad, (turn if not bad else cut), sub, vx, k, ln, (pts, vout, nrm, v0)
 
     lens0 = lens.copy()
-    best = None
+    starts = {i for i in range(1, len(song_of)) if song_of[i] != song_of[i - 1]}
+    best, clean = None, 0
     for j in range(120):
         vx = 2.6 + 0.4 * (j % 4) + rng.uniform(-0.1, 0.1)     # a narrow, dense column that fits the view
         k = 3.4 + 0.8 * ((j // 4) % 4) + rng.uniform(-0.1, 0.1)
         r = fit(seed * 100 + j + (1000 * attempt if one else 0), vx, k)   # one song: a retry tries other paths
         if best is None or r[:2] < best[:2]:
             best = r
-        if r[0] == 0 and r[1] < 1.0:
+        clean += r[0] == 0
+        if clean >= 2:                              # the more varied of two clean plans
             break
     bad, cut, sub, vx, k, lens, (pts, vout, nrm, v0) = best
     if not bad:
@@ -453,11 +504,14 @@ def make(out, seed=1, **opts):
         return make(out, seed, **{**opts, "_attempt": attempt + 1})
     if bad:
         raise SystemExit(f"marble_music: no clean path for seed {seed}; try another seed")
+    moves = _choreo(np.diff(np.append(times, times[-1] + 0.7)), starts, sub)
+    sgn = np.sign(np.diff(pts[:, 0]))
+    turns = round(float(np.mean(sgn[1:] != sgn[:-1])), 2)      # 1.0 = left-right-left-right on every note
     if opts.get("dry"):                           # plan only: for checks
         depth, at = _verify(times, pts, vout, v0, nrm, lens, rt)
         return {"length_s": 0, "title": "", "params": {"attempt": attempt, "cut_in": round(depth, 4), "at": at,
-                "min_ny": round(float(nrm[:, 1].min()), 3), "notes": len(times), "shortened": round(float(cut), 2)}}
-    shortened = round(float(cut), 2)
+                "min_ny": round(float(nrm[:, 1].min()), 3), "notes": len(times), "turns": turns, "bars": [[float(x) for x in (*c_, a_, l_)] for c_, a_, l_ in zip(pts - nrm * (R + rt), np.arctan2(-nrm[:, 0], nrm[:, 1]), lens)], "shortened": round(float(np.sum(lens0 - lens)), 2)}}
+    shortened = round(float(np.sum(lens0 - lens)), 2)
     clear = -float(bad)
     centres = pts - nrm * (R + rt)
     angles = np.arctan2(-nrm[:, 0], nrm[:, 1])          # tube axis along the tangent
@@ -482,10 +536,10 @@ def make(out, seed=1, **opts):
         "width": int(W * scale) // 2 * 2, "height": int(H * scale) // 2 * 2,
         "wall": wall[0], "tiles": wall[1], "exposure": wall[2], "key": wall[3], "fill": wall[4],
         "marble": list(MARBLES[seed % len(MARBLES)]), "r": R, "mz": MZ,
-        "fov": 40, "cam": [1.2, 3.4, 11.5], "look": -1.3, "env": 0.45,
+        "fov": 40, "cam": [1.0, 2.6, 9.6], "look": -1.0, "env": 0.45,
         "bloom": [0.45, 0.45, 0.9], "idle": 0.0, "lit": 0.9, "flash": 3.2,
         "bars": [{"x": float(c[0]), "y": float(c[1]), "z": MZ, "angle": float(a), "len": float(l), "r": rt,
-                  "color": col, "t": float(tm)} for c, a, l, col, tm in zip(centres, angles, lens, cols, times)],
+                  "color": col, "t": float(tm), "kind": mv[2]} for c, a, l, col, tm, mv in zip(centres, angles, lens, cols, times, moves)],
         "frames": frames,
     }
     work = os.path.abspath(out[:-4] + "_frames")
@@ -591,7 +645,7 @@ def make(out, seed=1, **opts):
         os.remove(work + ".json")
     return {
         "length_s": round(dur, 2),
-        "params": {"mode": mode, "attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "clearance": round(clear, 2), "shortened": shortened,
+        "params": {"mode": mode, "attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "turns": turns, "clearance": round(clear, 2), "shortened": shortened,
                    "wall": wall[0]},
         "title": rng.choice(TITLES_GUESS if mode == "guess" else
                             [t.format(name=names[0]) for t in TITLES_LONG] if mode == "long" else TITLES),

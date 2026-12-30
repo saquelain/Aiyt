@@ -127,7 +127,7 @@ for i, b in enumerate(plan["bars"]):
     rot = (0, -b["angle"], 0)
     sockets = []
     if kit:
-        src = kit[i % len(kit)]
+        src = kit[b.get("kind", i) % len(kit)]         # one instrument per phrase, like a real xylophone
         root = src.copy()
         root.data = src.data.copy() if src.data else None
         sc.collection.objects.link(root)
