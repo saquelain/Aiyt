@@ -346,7 +346,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D29-13 | marble_music | 12-29 12:30 | 5 melodies everyone knows 🎵 can you name them all? |  |  | first marble_music, Blender, owner's kit, 28.0s; 787 / 6 likes at 3.9h; 1,642 / 16 likes at 11.8h ; 2,252 / 17 likes at 19.9h |
 | D30-2 | stop_levels | 12-30 09:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test, flat (watch)**, 1.99/5.99/7.99, 11.2s; earlier slot; scheduled |
 | D30-1 | stop_timer | 12-30 11:30 | Only 1 in 1000 can stop at 7.99 ⏱️ | | | **3D test, `look=3d`** (blue), 1.1×, 10.7s; earlier slot; scheduled |
-| D30-4 | marble_music | 12-30 15:30 | 5 melodies everyone knows 🎵 can you name them all? | | | Blender, seed 30; Mountain King, Nachtmusik, Für Elise, Brahms, Twinkle, 26.8s; scheduled |
+| D30-10 | marble_music | 12-30 15:30 | 5 melodies everyone knows 🎵 can you name them all? | | | Blender, **new look**: phrase shapes (`turns` 0.64), plum wall, close camera; seed 31; Twinkle, Ode to Joy, Brahms, Mountain King, Für Elise, 29.2s (replaced D30-4, withdrawn before airing); scheduled |
 | D30-6 | stop_timer | 12-31 01:30 | Pause at exactly 6.99 ⏱️ (I bet you can't) | | | **3D test, flat (led)**, 1.0×, 10.3s; D28-4's look, title style and slot; scheduled |
 | D30-3 | flag_battle | 12-31 03:30 | Country flags battle 🇧🇷🇺🇸🇮🇳🇯🇵 which country takes over? Pick yours 👇 | | | `winner=BR`, Brazil back from 2 flags, India and USA lead before it, 28.5s; 09:00 IST; scheduled |
 | D30-5 | stop_levels | 12-31 06:00 | Only 1 in 1000 can beat level 3 ⏱️ | | | **3D test, `look=3d`**, 2.99/5.99/8.99 (D11-1's 12.9k combo), 11.2s; later slot; scheduled |
