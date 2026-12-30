@@ -413,7 +413,7 @@ def make(out, seed=1, **opts):
         ends.append(t - gap + 0.15)
     times = np.array(times)
     end = times[-1] + 0.6
-    dur = end + 3.4
+    dur = end + 2.2                               # end card ~1.5 s; a longer empty tail loses viewers (12-30)
 
     # tubes: lower notes are longer (like real chimes); each song gets its own colour family
     lo, hi = min(notes), max(notes)
