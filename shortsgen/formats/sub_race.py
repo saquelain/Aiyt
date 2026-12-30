@@ -43,6 +43,11 @@ from . import _look as L
 from ..canvas import Video, W, H, text, pop_scale, ease, pil_to_surface
 
 FPS, SUB = 30, 8                               # 8 steps of 1/240 s per frame, as in sim.js
+# The game's physics, played at 0.6x (12-30, the owner: "why is it very much fast paced?"). The board is 3.2x narrower
+# than the game's and the camera 3x closer, but gravity is the game's, so on screen everything ran ~1.8x faster than
+# in the game (fall time grows with the square root of the distance: sqrt(1.45 / 4.6) = 0.56). All times below
+# (hits, finishes, frames) are video time; the physics advances SLOW seconds per video second.
+SLOW = 0.6
 # Fall in Tune, js/sim.js
 G, R, E, SLIP, RAIL, MIN_UP, SOUND_V, THICK = 14.0, 0.14, 0.8, 0.985, 0.72, 0.35, 0.9, 0.12
 WIDE = 1.45                                    # half the width between the rails (the game's is 4.6)
@@ -258,6 +263,7 @@ def _simulate(n, seed, max_t, finish=None):
     start_row = pos[:, 1].copy()
     release = 2.6
     dt = 1 / (FPS * SUB)
+    h = dt * SLOW                                                # physics step
     frames, vels, hits, clacks, done = [], [], [], [], {}
     t, fi = 0.0, 0
     while t < max_t:
@@ -268,16 +274,16 @@ def _simulate(n, seed, max_t, finish=None):
             for _ in range(SUB):
                 t += dt
                 if parts:
-                    th, om = _angles(F, t)
+                    th, om = _angles(F, t * SLOW)
                     ang = th[q_f] + q_off
                     ca_, sa_ = np.cos(ang), np.sin(ang)
                     qax, qay = q_cx + ca_ * q_u0, q_cy + sa_ * q_u0
                     qdx, qdy = ca_ * (q_u1 - q_u0), sa_ * (q_u1 - q_u0)
                     qdd = np.maximum(qdx * qdx + qdy * qdy, 1e-12)
                     qom = om[q_f]
-                pos[:, 0] += vel[:, 0] * dt
-                pos[:, 1] += vel[:, 1] * dt - G / 2 * dt * dt
-                vel[:, 1] -= G * dt
+                pos[:, 0] += vel[:, 0] * h
+                pos[:, 1] += vel[:, 1] * h - G / 2 * h * h
+                vel[:, 1] -= G * h
                 for i in range(n):
                     if i in done:
                         continue
@@ -356,7 +362,7 @@ def _simulate(n, seed, max_t, finish=None):
             t = fi / FPS
         frames.append(pos.copy())
         vels.append(vel.copy())
-        thetas.append(_angles(F, fi / FPS)[0])
+        thetas.append(_angles(F, fi / FPS * SLOW)[0])
         if finish is not None:
             for i in range(n):
                 if i not in done and pos[i, 1] < finish:
@@ -405,6 +411,9 @@ def _camera(sim, n):
             # then the camera goes back up to the next ones; the finish line comes into view as they reach it
             done = sim["done"]
             gone = [i for i in range(n) if i in done and t > done[i] + 0.7]
+            if len(gone) >= min(3, n):                           # the podium is set: stay on the finish line
+                out.append((0.0, cy, hw, hw * asp))
+                continue
             left = sorted(float(fr[i, 1]) for i in range(n) if i not in gone)
             if not left:
                 left = [finish]
@@ -569,9 +578,9 @@ def make(out, seed=1, **opts):
         for i in range(n):
             x, y = frames[f][i]
             gone = i in done and y < finish - 1.2
-            m.append([round(float(x), 4), round(float(y), 4), round(float(vels[f][i, 0]), 3),
-                      round(float(vels[f][i, 1]), 3), 0 if gone else 1])
-        th = thetas[f] if fi < len(frames) else _angles(F, fi / FPS)[0]
+            m.append([round(float(x), 4), round(float(y), 4), round(float(vels[f][i, 0]) * SLOW, 3),
+                      round(float(vels[f][i, 1]) * SLOW, 3), 0 if gone else 1])         # on-screen speed, for the spin
+        th = thetas[f] if fi < len(frames) else _angles(F, fi / FPS * SLOW)[0]
         fdata.append(dict(m=m, hits=[[remap[h[0]]] + h[1:] for h in hits_at.get(fi, []) if h[0] in remap],
                           oh=ohits_at.get(fi, []), th=[round(float(th[k]), 4) for k in oshown],
                           cam=[round(c, 4) for c in cams[f]]))
