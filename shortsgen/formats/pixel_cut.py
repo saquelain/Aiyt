@@ -14,31 +14,32 @@ Photos: iNaturalist observations with a CC0 photo licence only (no credit needed
 eye (subject large and clear). Only their ids are in this file; the photos are downloaded at make time into
 out/inat/ and never committed. The knife is our own Blender model (shortsgen/pixelcut/make_knife.py).
 """
+import hashlib
 import json
 import math
 import os
 import random
+import subprocess
 
 import cairo
 import numpy as np
 import requests
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from .. import sound
 from ..canvas import Video, W, H, text
 from ._look import FONT, GOLD, WHITE, caption
+from ..pixelcut import camera as cam, motion
 
 FPS = 30
 N = 128                     # final grid: N x N cells
 TS = 1024                   # board texture size (px), 8 px per final cell
 M = 28                      # texture margin, room for the halves to push apart
 CELL = TS // N
-# screen quad of the board (perspective: the far edge is narrower)
-QUAD = [(140, 450), (940, 450), (990, 1215), (90, 1215)]   # tl, tr, br, bl
-THICK = 34                  # front face of the board (px on screen)
 # seconds per cut on each level (level k has 2^(k-1) vertical cuts, then as many horizontal ones)
-PACE = [0.72, 0.5, 0.3, 0.16, 0.085, 0.045, 0.024]
-INTRO, HOLD, REVEAL = 0.7, 0.55, 3.2
+PACE = [0.66, 0.46, 0.28, 0.15, 0.08, 0.042, 0.023]
+TURN = 0.26                 # extra time when the knife turns from columns to rows (or back)
+INTRO, HOLD, REVEAL = 0.6, 0.55, 3.2
 
 # animal -> iNaturalist photo (CC0), observation, square crop (centre x, centre y as fractions; side as a
 # fraction of the short side). "a"/"an" for the caption.
@@ -72,39 +73,68 @@ TITLES = [
     "Name the animal before the knife finishes 🔪 comment your cut",
 ]
 HERE = os.path.dirname(__file__)
-KNIFE = os.path.join(HERE, "..", "pixelcut", "knife.png")
+LIGHT = np.array([-0.45, -0.35, 0.75])      # the key light (knife3d.py): shadows fall right and away
 
 
-# ---------------------------------------------------------------- geometry
-def _homography(src, dst):
-    """3x3 H with dst ~ H @ src for 4 point pairs."""
-    A = []
-    for (x, y), (u, v) in zip(src, dst):
-        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
-        A.append([0, 0, 0, x, y, 1, -v * x, -v * y])
-    b = np.array([c for p in dst for c in p], float)
-    h = np.linalg.solve(np.array(A, float), b)
+# ---------------------------------------------------------------- geometry (the shared camera)
+def _fit(src, dst):
+    A, bb = [], []
+    for (x, y), (p, q) in zip(src, dst):
+        A.append([x, y, 1, 0, 0, 0, -p * x, -p * y]); bb.append(p)
+        A.append([0, 0, 0, x, y, 1, -q * x, -q * y]); bb.append(q)
+    h = np.linalg.solve(np.array(A, float), np.array(bb, float))
     return np.append(h, 1).reshape(3, 3)
 
 
-def _proj(Hm, x, y):
-    p = Hm @ np.array([x, y, 1.0])
-    return p[0] / p[2], p[1] / p[2]
+def _hull(pts):
+    """Convex hull (monotone chain) of 2D points, as a list of tuples."""
+    P = sorted(set((float(x), float(y)) for x, y in pts))
+    if len(P) < 3:
+        return P
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in P:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(P):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
 
 
-WORLD = [(0, 0), (TS, 0), (TS, TS), (0, TS)]
-H_W2S = _homography(WORLD, QUAD)                    # board/world texture px -> screen
-H_S2W = np.linalg.inv(H_W2S)
-
-
-def _warp_coeffs(Hs2w, ox, oy, m=0):
-    """PIL PERSPECTIVE coefficients for an output box whose top-left is (ox, oy) on screen, sampling a texture
-    whose (0, 0) is world (-m, -m)."""
-    T = np.array([[1, 0, ox], [0, 1, oy], [0, 0, 1.0]])
-    S = np.array([[1, 0, m], [0, 1, m], [0, 0, 1.0]])
-    G = S @ Hs2w @ T
+def _coeffs(Hm):
+    """PIL PERSPECTIVE coefficients (screen -> source) from a source -> screen homography."""
+    G = np.linalg.inv(Hm)
     G = G / G[2, 2]
     return tuple(G.flatten()[:8])
+
+
+def _board_H():
+    """Board texture px (with the margin M) -> screen, on the plane of the blocks' tops."""
+    n = TS + 2 * M
+    src = [(0, 0), (n, 0), (n, n), (0, n)]
+    dst = [tuple(cam.project(cam.texture_to_world(u - M, v - M, TS))) for u, v in src]
+    return _fit(src, dst)
+
+
+def _front_H(fh):
+    """Front face strip px (u along the board with margin, v down 0..fh) -> screen."""
+    n = TS + 2 * M
+    src = [(0, 0), (n, 0), (n, fh), (0, fh)]
+    pts = [((0 - M) / TS - 0.5) * cam.B, ((n - M) / TS - 0.5) * cam.B]
+    dst = [tuple(cam.project([pts[0], -cam.B / 2, cam.HB])), tuple(cam.project([pts[1], -cam.B / 2, cam.HB])),
+           tuple(cam.project([pts[1], -cam.B / 2, 0])), tuple(cam.project([pts[0], -cam.B / 2, 0]))]
+    return _fit(src, dst)
+
+
+def _table_H(x0, y0, ppm):
+    """Table texture px (ppm px per metre, (0, 0) at world (x0, y1 top)) -> screen on z = 0."""
+    src = [(0, 0), (1000, 0), (1000, 1000), (0, 1000)]
+    dst = [tuple(cam.project([x0 + u / ppm, y0 - v / ppm, 0])) for u, v in src]
+    return _fit(src, dst)
 
 
 # ---------------------------------------------------------------- photo
@@ -140,9 +170,12 @@ def _cuts():
 
 def _timeline(pace):
     cuts = _cuts()
-    t, ts = INTRO, []
+    t, ts, prev = INTRO, [], 0
     for ax, b, k in cuts:
         d = pace[k - 1]
+        if ax != prev:
+            d += TURN
+        prev = ax
         t += d
         ts.append((t, ax, b, k, d))
     return ts
@@ -218,8 +251,20 @@ class Board:
 def _table(theme, seed):
     th = THEMES[theme]
     rng = np.random.default_rng(seed)
-    # world texture covering the screen: world x in [-1100, 2124], y in [-2400, 1900] (1 px per unit)
-    wx0, wy0, ww, wh = -1100, -2400, 3224, 4300
+    # the part of the table on screen, in metres
+    Hs = np.linalg.inv(_table_H(0, 0, 1000.0))
+    corners = []
+    for x, y in ((0, 0), (W, 0), (W, H), (0, H)):
+        p = Hs @ [x, y, 1]
+        corners.append((p[0] / p[2] / 1000.0, -p[1] / p[2] / 1000.0))
+    x0 = min(c[0] for c in corners) - 0.02
+    x1 = max(c[0] for c in corners) + 0.02
+    y0 = min(c[1] for c in corners) - 0.02
+    y1 = max(c[1] for c in corners) + 0.02
+    ppm = 2400.0
+    ww, wh = int((x1 - x0) * ppm), int((y1 - y0) * ppm)
+    xs = x0 + np.arange(ww) / ppm
+    ys = y1 - np.arange(wh) / ppm
     base = np.array(th["base"], np.float32)
     if th["kind"] == "mat":
         img = np.ones((wh, ww, 3), np.float32) * base
@@ -227,44 +272,40 @@ def _table(theme, seed):
         noise = np.asarray(Image.fromarray(((noise + 0.5) * 255).clip(0, 255).astype(np.uint8)).resize((ww, wh), Image.BILINEAR), np.float32) / 255 - 0.5
         img += noise[..., None]
         line = np.array(th["line"], np.float32)
-        ys, xs = np.arange(wh) + wy0, np.arange(ww) + wx0
-        for step, a, wpx in ((64, 0.16, 2), (320, 0.34, 4)):
-            mx = (np.abs(((xs + 32) % step) - step / 2) < wpx / 2)
-            my = (np.abs(((ys + 32) % step) - step / 2) < wpx / 2)
-            m = (mx[None, :] | my[:, None])
+        for step, a, wm in ((0.01, 0.16, 0.0007), (0.05, 0.34, 0.0013)):
+            mx = np.abs(((xs + step / 2) % step) - step / 2) < wm / 2
+            my = np.abs(((ys + step / 2) % step) - step / 2) < wm / 2
+            m = mx[None, :] | my[:, None]
             img = np.where(m[..., None], img * (1 - a) + line * a, img)
     else:   # walnut planks running away from the viewer
-        xs = np.arange(ww) + wx0
-        plank = (xs // 260).astype(int)
-        tone = (rng.uniform(0.85, 1.12, plank.max() - plank.min() + 2))[plank - plank.min()]
-        g = rng.normal(0, 1, (wh // 24, ww)).astype(np.float32)
+        pw = 0.09
+        plank = np.floor(xs / pw).astype(int)
+        tone = rng.uniform(0.85, 1.12, plank.max() - plank.min() + 2)[plank - plank.min()]
+        g = rng.normal(0, 1, (max(2, wh // 24), ww)).astype(np.float32)
         g = np.asarray(Image.fromarray(((g * 0.12 + 0.5) * 255).clip(0, 255).astype(np.uint8)).resize((ww, wh), Image.BICUBIC), np.float32) / 255 - 0.5
-        fine = np.sin(xs[None, :] * 0.35 + g * 9.0) * 0.5 + 0.5
+        fine = np.sin(xs[None, :] * 900 + g * 9.0) * 0.5 + 0.5
         img = base[None, None, :] * (tone[None, :, None] * (0.9 + 0.2 * fine[..., None]))
-        gap = ((xs % 260) < 4)[None, :, None]
+        gap = ((xs % pw) < 0.0015)[None, :, None]
         img = np.where(gap, img * 0.45, img)
     tex = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGB")
-    co = _warp_coeffs(H_S2W, 0, 0, 0)
-    # shift: texture (0,0) is world (wx0, wy0)
-    G = np.array(list(co) + [1.0]).reshape(3, 3)
-    G = np.array([[1, 0, -wx0], [0, 1, -wy0], [0, 0, 1.0]]) @ G
-    G = G / G[2, 2]
-    scr = tex.transform((W, H), Image.PERSPECTIVE, tuple(G.flatten()[:8]), Image.BILINEAR)
+    scr = tex.transform((W, H), Image.PERSPECTIVE, _coeffs(_table_H(x0, y1, ppm)), Image.BILINEAR)
     a = np.asarray(scr, np.float32) / 255
-    # vignette and a soft light from the top left
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    r = np.hypot((xx - W * 0.45) / W, (yy - H * 0.42) / H)
-    a = a * (1.15 - 0.75 * r[..., None] ** 1.6)
-    # the board's shadow on the table
+    r = np.hypot((xx - W * 0.42) / W, (yy - H * 0.42) / H)
+    a = a * (1.12 - 0.7 * r[..., None] ** 1.6)
+    # the board's shadow on the table, from the key light
+    base_pts = [(-cam.B / 2, cam.B / 2), (cam.B / 2, cam.B / 2), (cam.B / 2, -cam.B / 2), (-cam.B / 2, -cam.B / 2)]
+    poly = []
+    for x, y in base_pts:
+        for z in (0, cam.HB):
+            P = np.array([x, y, z])
+            s_ = (0 - LIGHT[2]) / (P[2] - LIGHT[2])
+            S = LIGHT + (P - LIGHT) * s_
+            poly.append(tuple(cam.project(S)))
     sh = Image.new("L", (W, H), 0)
-    from PIL import ImageDraw
-    d = ImageDraw.Draw(sh)
-    q = [(x + 22, y + 34) for x, y in QUAD]
-    q[2] = (q[2][0], q[2][1] + THICK)
-    q[3] = (q[3][0], q[3][1] + THICK)
-    d.polygon(q, fill=190)
-    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(26)), np.float32)[..., None] / 255
-    a = a * (1 - 0.62 * sh)
+    ImageDraw.Draw(sh).polygon(_hull(poly), fill=170)
+    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255
+    a = a * (1 - 0.6 * sh)
     return (np.clip(a, 0, 1) * 255).astype(np.uint8)
 
 
@@ -312,19 +353,80 @@ def _sound(tl, dur, seed, path):
 
 
 # ---------------------------------------------------------------- the knife
-def _knife_sprites():
-    k = Image.open(KNIFE).convert("RGBA")
-    k = k.crop(k.getbbox())
-    # squash across the blade: it stands nearly upright, seen from above at an angle
-    k = k.resize((int(k.width * 0.6), max(8, int(k.height * 0.6 * 0.68))), Image.LANCZOS)
-    a = k.split()[3]
-    sh = Image.new("RGBA", k.size, (0, 0, 0, 0))
-    sh.putalpha(a.point(lambda v: int(v * 0.5)))
-    pad = 40
-    shp = Image.new("RGBA", (k.width + 2 * pad, k.height + 2 * pad), (0, 0, 0, 0))
-    shp.paste(sh, (pad, pad))
-    shp = shp.filter(ImageFilter.GaussianBlur(9))
-    return k, shp, pad
+def _knife_outlines():
+    """Knife outlines in its own frame (see knife3d.py), for its shadow: the blade plate, bolster, handle."""
+    us = np.linspace(0, 1, 40)
+    edge = [(u * motion.BL, 0.0 if u < 0.68 else 0.013 * ((u - 0.68) / 0.32) ** 2, 0) for u in us]
+    spine = [(u * motion.BL, 0.05 if u < 0.55 else 0.05 - 0.037 * ((u - 0.55) / 0.45) ** 1.5, 0) for u in us[::-1]]
+    blade = edge + spine
+    def box(x0, x1, y0, y1, hz):
+        return [(x, y, z) for z in (-hz, hz) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    return [np.array(blade), np.array(box(-0.016, 0.003, 0.006, 0.0495, 0.0058)),
+            np.array(box(-0.135, -0.015, 0.012, 0.045, 0.0108))]
+
+
+OUTLINES = _knife_outlines()
+
+
+def _shadow(Mk):
+    """The knife's shadow on the board (blocks' tops) and the table, as an L image, and how high the knife is."""
+    img = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img)
+    hs = []
+    for k, pts in enumerate(OUTLINES):
+        P = np.c_[pts, np.ones(len(pts))] @ Mk.T
+        P = P[:, :3]
+        P[:, 2] = np.maximum(P[:, 2], cam.HB)
+        hs.append(P[:, 2].mean() - cam.HB)
+        out = []
+        for p in P:
+            for z in (cam.HB, 0.0):
+                s_ = (z - LIGHT[2]) / (p[2] - LIGHT[2])
+                S = LIGHT + (p - LIGHT) * s_
+                if z == 0.0 or (abs(S[0]) <= cam.B / 2 and abs(S[1]) <= cam.B / 2):
+                    break
+            out.append(cam.project(S))
+        out = np.array(out)
+        if k == 0:
+            d.polygon([tuple(q) for q in out], fill=255)
+        else:
+            d.polygon(_hull(out), fill=255)
+    h = float(np.mean(hs))
+    img = img.filter(ImageFilter.GaussianBlur(2.5 + 420 * h))
+    return img, h
+
+
+def _knife_frames(poses, samples, procs, lo=0, hi=None):
+    """Render the knife on every frame with Blender (cached by the poses). Returns the frame directory."""
+    mats = [np.round(Mk, 6).tolist() for Mk, _ in poses]
+    src = open(os.path.join(HERE, "..", "pixelcut", "knife3d.py")).read() + json.dumps(mats) + str(samples)
+    key = hashlib.sha1(src.encode()).hexdigest()[:12]
+    outd = os.path.abspath(f"out/pixelcut/k_{key}")
+    os.makedirs(outd, exist_ok=True)
+    todo = []
+    for f, (Mk, _) in enumerate(poses):
+        bb = motion.bbox(Mk)
+        if bb[2] < 0 or bb[0] > W or bb[3] < 0 or bb[1] > H or f < lo or (hi is not None and f >= hi):
+            continue
+        if not os.path.exists(f"{outd}/k{f:04d}.png"):
+            todo.append([f, mats[f], bb])
+    if todo:
+        print(f"pixel_cut: rendering {len(todo)} knife frames in Blender ({procs} processes)", flush=True)
+        jobs = []
+        for p in range(procs):
+            job = dict(cam=cam.blender_matrix(), lens=cam.lens_mm(), board=cam.B, hb=cam.HB, samples=samples,
+                       threads=max(1, 4 // procs), frames=todo[p::procs], all=mats, out=outd)
+            jp = f"{outd}/job{p}.json"
+            json.dump(job, open(jp, "w"))
+            jobs.append(subprocess.Popen([BPY, os.path.join(HERE, "..", "pixelcut", "knife3d.py"), jp],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        for j in jobs:
+            if j.wait() != 0:
+                raise SystemExit("pixel_cut: the Blender knife render failed (run knife3d.py on a job file to see why)")
+    return outd
+
+
+BPY = os.environ.get("BPY", "/home/user/bvenv/bin/python")
 
 
 def _choose(seed, animal):
@@ -344,7 +446,7 @@ def _choose(seed, animal):
     return (fresh or names)[0]
 
 
-def make(out, seed, animal=None, theme=None, pace=None, only=None, **_):
+def make(out, seed, animal=None, theme=None, pace=None, only=None, samples=14, procs=2, **_):
     rng = random.Random(seed)
     animal = _choose(seed, animal)
     theme = theme or ["mat", "walnut", "navy"][seed % 3]
@@ -359,20 +461,22 @@ def make(out, seed, animal=None, theme=None, pace=None, only=None, **_):
     photo = _photo(animal)
     board = Board(photo)
     bg = _table(theme, seed)
-    knife, kshadow, kpad = _knife_sprites()
-    # output box of the warped board
-    bx0, by0 = int(min(p[0] for p in QUAD)) - 40, int(min(p[1] for p in QUAD)) - 40
-    bx1, by1 = int(max(p[0] for p in QUAD)) + 40, int(max(p[1] for p in QUAD)) + 40
-    coeffs = _warp_coeffs(H_S2W, bx0, by0, M)
-    sharp = photo.copy().convert("RGBA")
-    sharp_m = Image.new("RGBA", (TS + 2 * M, TS + 2 * M), (0, 0, 0, 0))
-    sharp_m.paste(sharp, (M, M))
-    sharp_w = sharp_m.transform((bx1 - bx0, by1 - by0), Image.PERSPECTIVE, coeffs, Image.BICUBIC)
+    poses = motion.poses(tl, N, FPS, nfr, t_last + 0.2)
+    lo, hi = (int(x) for x in only.split(",")) if only else (0, nfr)
+    kdir = _knife_frames(poses, int(samples), int(procs), lo, hi)
+    Hb = _board_H()
+    cb = _coeffs(Hb)
+    FH = 24
+    cf = _coeffs(_front_H(FH))
+    sharp = Image.new("RGBA", (TS + 2 * M, TS + 2 * M), (0, 0, 0, 0))
+    sharp.paste(photo.convert("RGBA"), (M, M))
+    sharp_w = sharp.transform((W, H), Image.PERSPECTIVE, cb, Image.BICUBIC)
+    fade = np.linspace(0.62, 0.36, FH)[:, None, None]
+    sharp_row = np.asarray(photo, np.float32)[TS - 3]
 
     v = Video(out, wav, FPS)
     ctx = v.ctx
     buf = np.ndarray((H, W, 4), np.uint8, v.surf.get_data())
-    lo, hi = (int(x) for x in only.split(",")) if only else (0, nfr)
     ci = 0
     X, Y = [0, N], [0, N]
     a_name = ANIMALS[animal]["art"]
@@ -386,85 +490,42 @@ def make(out, seed, animal=None, theme=None, pace=None, only=None, **_):
         if not (lo <= fi < hi):
             v.emit()
             continue
-        # seams opening on recent slow cuts
+        Mk, sink = poses[fi]
+        # the blade in the board pushes the two halves of its line apart
         sx, sy = [], []
-        for j in range(max(0, ci - 3), ci):
-            tc, ax, b, k, d = tl[j]
-            tau = t - tc
-            amp = 9.0 * min(1.0, d / 0.3)
-            if amp < 1.0 or tau > 0.6:
-                continue
-            a = amp * (tau / 0.05 if tau < 0.05 else math.exp(-(tau - 0.05) / 0.16))
-            (sx if ax == 0 else sy).append((b * CELL, a))
+        if ci > 0 and sink > 0:
+            _, ax, b, k, d = tl[ci - 1]
+            (sx if ax == 0 else sy).append((b * CELL, 1.0 + 7.0 * sink))
         tex, C = board.render(X, Y, sx, sy)
         frame = Image.fromarray(bg, "RGB")
-        # front face of the board: the bottom row's cubes, darker
-        bl, br = QUAD[3], QUAD[2]
-        strip = np.clip(C[-1][np.clip(np.searchsorted(np.asarray(X) * CELL, np.arange(TS) + 0.5, side="right") - 1, 0, len(X) - 2)], 0, 1)
-        fw = int(br[0] - bl[0])
-        sidx = np.clip((np.arange(fw) / fw * TS).astype(int), 0, TS - 1)
-        face = strip[sidx][None, :, :] * np.linspace(0.5, 0.3, THICK)[:, None, None]
-        frame.paste(Image.fromarray((face * 255).astype(np.uint8), "RGB"), (int(bl[0]), int(bl[1])))
-        warped = tex.transform((bx1 - bx0, by1 - by0), Image.PERSPECTIVE, coeffs, Image.BILINEAR)
+        # front face of the board: the cubes of the bottom row, darker
         rv = min(1.0, max(0.0, (t - t_last - HOLD) / 0.6))
+        row = np.asarray(tex)[M + TS - 3].astype(np.float32)
+        if rv > 0:
+            row[M:M + TS, :3] = row[M:M + TS, :3] * (1 - rv) + sharp_row * rv
+        face = np.concatenate([np.clip(row[None, :, :3] / 255.0 * fade, 0, 1), np.repeat(row[None, :, 3:] / 255.0, FH, 0)], -1)
+        face_im = Image.fromarray((face * 255).astype(np.uint8), "RGBA")
+        fw = face_im.transform((W, H), Image.PERSPECTIVE, cf, Image.BILINEAR)
+        frame.paste(fw, (0, 0), fw)
+        warped = tex.transform((W, H), Image.PERSPECTIVE, cb, Image.BILINEAR)
         if rv > 0:
             warped = Image.blend(warped, sharp_w, rv)
-        frame.paste(warped, (bx0, by0), warped)
-        # knife: pressed on the latest cut, lifted and moving towards the next one
-        if t < t_last + HOLD * 0.5:
-            j = min(ci, len(tl) - 1)
-            tc, ax, b, k, d = tl[j]
-            tp, pax, pb = (tl[j - 1][0], tl[j - 1][1], tl[j - 1][2]) if j > 0 else (0.0, 0, N // 2)
-            if ci >= len(tl):
-                u, lift = 1.0, min(1.0, (t - t_last) / 0.25)
-                ax, b = tl[-1][1], tl[-1][2]
-                pax, pb = ax, b
-            else:
-                u = min(1.0, max(0.0, (t - tp) / max(tc - tp, 1e-3)))
-                lift = math.sin(math.pi * u) * min(1.0, d / 0.3)
-            m = min(1.0, max(0.0, (u - 0.1) / 0.65))
-            m = m * m * (3 - 2 * m)
-            def line(axis, bb):
-                p = bb * CELL
-                if axis == 0:
-                    a0, a1 = _proj(H_W2S, p, TS + 40), _proj(H_W2S, p, -90)      # handle at the bottom
-                else:
-                    a0, a1 = _proj(H_W2S, TS + 40, p), _proj(H_W2S, -90, p)      # handle on the right
-                return np.array(a0), np.array(a1)
-            p0a, p1a = line(pax, pb)
-            p0b, p1b = line(ax, b)
-            if pax != ax and d < 0.15:
-                m = 1.0
-            p0 = p0a + (p0b - p0a) * m
-            p1 = p1a + (p1b - p1a) * m
-            ang = math.degrees(math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0]))
-            # sprite: handle at its left, tip at its right; the board part (heel -> tip) spans p0 -> p1
-            blade0 = 0.37                                    # heel of the blade along the sprite (fraction)
-            L = float(np.hypot(*(p1 - p0)))
-            s = L / ((1 - blade0) * knife.width)
-            kw, kh = max(2, int(knife.width * s)), max(2, int(knife.height * s * 1.0))
-            ks = knife.resize((kw, kh), Image.BILINEAR)
-            ss = kshadow.resize((int(kshadow.width * s), int(kshadow.height * s)), Image.BILINEAR)
-            # place: the sprite's point at (blade0 * kw, kh / 2) goes on p0, rotated by ang
-            def place(img, anchor, off, pad=0):
-                r = img.rotate(ang, resample=Image.BICUBIC, expand=True)
-                cxs, cys = img.width / 2, img.height / 2
-                ax_, ay_ = anchor[0] - cxs, anchor[1] - cys
-                ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-                rx, ry = ax_ * ca + ay_ * sa, -ax_ * sa + ay_ * ca
-                x = p0[0] + off[0] - (r.width / 2 + rx)
-                y = p0[1] + off[1] - (r.height / 2 + ry)
-                frame.paste(r, (int(round(x)), int(round(y))), r)
-            lift_px = 26 * lift
-            place(ss, (blade0 * kw + kpad * s, kh / 2 + kpad * s), (8 + 1.2 * lift_px, 12 + 1.6 * lift_px))
-            place(ks, (blade0 * kw, kh / 2), (-0.5 * lift_px, -1.0 * lift_px))
+        frame.paste(warped, (0, 0), warped)
+        # the knife: its shadow, then the Blender render
+        kp = f"{kdir}/k{fi:04d}.png"
+        if os.path.exists(kp):
+            sh, hk = _shadow(Mk)
+            dark = Image.new("RGB", (W, H), (0, 0, 0))
+            frame = Image.composite(dark, frame, sh.point(lambda q: int(q * (0.5 - min(0.25, hk * 3)))))
+            frame = frame.convert("RGBA")
+            frame.alpha_composite(Image.open(kp))
+            frame = frame.convert("RGB")
         arr = np.asarray(frame)
         buf[..., 0] = arr[..., 2]
         buf[..., 1] = arr[..., 1]
         buf[..., 2] = arr[..., 0]
         buf[..., 3] = 255
         v.surf.mark_dirty()
-        # text
         cuts = ci
         pixels = (len(X) - 1) * (len(Y) - 1)
         if rv < 0.5:
@@ -482,7 +543,7 @@ def make(out, seed, animal=None, theme=None, pace=None, only=None, **_):
     return {
         "length_s": round(nfr / FPS, 2),
         "params": {"animal": animal, "theme": theme, "cuts": len(tl), "pixels": N * N, "photo": a["id"],
-                   "obs": a["obs"], "reveal_at": round(t_last + HOLD, 2)},
+                   "obs": a["obs"], "reveal_at": round(t_last + HOLD, 2), "knife": "blender"},
         "title": TITLES[seed % len(TITLES)],
         "description_extra": ("Every knife cut adds a row or a column of pixels: from 1 pixel to 16,384. "
                               "At which cut did you get the animal? Comment your number! "
