@@ -32,18 +32,23 @@
     },
     {
       "format": "flag_battle",
-      "count": 1,
-      "what": "Battle slot: rotate flag_battle, zombie_outbreak, color_war day by day. Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇' Zombie: vary `people` (28-40) and `target`"
+      "count": 0,
+      "what": "0 on 12-31 and 01-01 only (its slot goes to pause_reveal while the 2027 trend lasts); back to 1 from the 01-02 daily run. Battle slot: rotate flag_battle, zombie_outbreak, color_war day by day. Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇' Zombie: vary `people` (28-40) and `target`"
     },
     {
       "format": "ring_escape",
-      "count": 1,
-      "what": "Physics slot: alternate ring_escape (1 ball / 4-ball race) and bounce_fill day by day"
+      "count": 0,
+      "what": "0 on 12-31 and 01-01 only (its slot goes to pause_reveal while the 2027 trend lasts); back to 1 from the 01-02 daily run. Physics slot: alternate ring_escape (1 ball / 4-ball race) and bounce_fill day by day"
     },
     {
       "format": "ai_learns",
       "count": 0,
       "what": "0 since 12-30: its slot went to the second marble_music Short. Weak on its own numbers (75, 321, 903, 315, 190, 143 views, 0-5 likes) and scheduled runs can't reach the private repo (403). Back to 1 if the repo becomes reachable and a new sim beats 1,000. The owner's own AI simulations (private repo saquelain/ai-simulations; attach it with add_repo and clone to /home/user/ai-simulations before making). ONE level per video (owner 12-26), one continuous run (fast between milestones, slow at them), clean full-screen look with only Generation N, a count pill and the question on top; icons not emoji. Rotate `--opt sim=` through ai_learns.SIMS (13: 7 2D, 6 3D; 3D takes 20-40 min, start it first). Skip if the 08:45 slot is already taken. If the private repo can't be reached, make rps_underdog or mega_rings instead (whichever isn't used that day; 12-29: scheduled runs have no access to it); never leave it empty."
+    },
+    {
+      "format": "pause_reveal",
+      "count": 2,
+      "what": "12-31 and 01-01 daily runs only (then back to 0; the `new` slot keeps one through 01-02): D31-11 got 14.6k views / 781 likes / 72 comments in 15.6h and subscribers went 101 -> 183 in 21h (12-31 05:10 UTC). Each one a NEW theme (luck, country, month are used): new outcomes to comment, a new ball and night colour in THEMES. Give them the evening slots in India (12:30-17:30 UTC) on New Year's Eve and Day."
     },
     {
       "format": "new",
