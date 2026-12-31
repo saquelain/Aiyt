@@ -393,6 +393,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D32-1 | marble_music | 01-01 12:30 | Everyone knows this song 🎵 but can you name it? | | | `mode=guess`, Auld Lang Syne for New Year's Day, graphite wall, `turns` 0.61, 23.3s; scheduled |
 | D32-10 | pixel_cut | 01-01 14:30 | Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need? | | | **withdrawn before airing (flat 2D knife; replaced by the 3D Blender knife)** lion, walnut table, 21.5s; scheduled |
 | D32-14 | pixel_cut | 01-01 14:30 | Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need? | | | 3D knife: lion, walnut table, 23.7s; scheduled | YpHgwLNf10I
+| D32-5 | marble_music | 01-02 03:30 | Name all 5 songs 🎵 every bounce is one note | | | 5-song list: Symphony No. 5, Mountain King, Für Elise, Ode to Joy, Nachtmusik; midnight blue wall, `turns` 0.62, 24.2s; scheduled |
 
 ## What the data says so far
 
