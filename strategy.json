@@ -1,5 +1,5 @@
 {
-  "slots_per_day": 10,
+  "slots_per_day": 11,
   "min_age_h": 24,
   "explore": 1.5,
   "retired": [
@@ -51,6 +51,11 @@
       "what": "12-31 and 01-01 daily runs only (then back to 0; the `new` slot keeps one through 01-02): D31-11 got 14.6k views / 781 likes / 72 comments in 15.6h and subscribers went 101 -> 183 in 21h (12-31 05:10 UTC). Each one a NEW theme (luck, country, month are used): new outcomes to comment, a new ball and night colour in THEMES. Give them the evening slots in India (12:30-17:30 UTC) on New Year's Eve and Day."
     },
     {
+      "format": "pixel_cut",
+      "count": 1,
+      "what": "Guess the animal: a knife cuts a CC0 iNaturalist photo from 1 pixel to 16,384 (owner's ask 12-31, from a trend: 'Guess the Animal: How Many Cuts Do You Need?' 4.6M in 18 s). The 11th daily slot, at 14:30 UTC by default (20:00 IST). `animal` picks itself (never one that already aired); rotate `theme` (mat, walnut, navy). First: D31-26 capybara 12-31 14:30, D31-27 tiger 12-31 21:30. Judge on 01-02: if both beat the stopwatch median (~1k at 24h) give it a second slot; when fewer than 4 animals are unused, add more (CC0 photos only, picked by eye: subject large and clear)."
+    },
+    {
       "format": "new",
       "count": 1,
       "what": "Something new each day: a new format or a big variation. Until about 01-02 use pause_reveal (themes luck, country, month are used; add new outcomes and a new ball/scene each time), first read on 12-31. If it beats the stopwatch median, make evergreen themes. Research the winners first (LEARNINGS.md Rules 49 and 53: run the 'pause challenge' trend query every run). From 01-03, every other day this slot is a `sub_race` (subscriber race; the owner's idea, 12-30): the racers grow with every JOIN comment, so it is never the same race. First: D31-20 on 01-01 15:30"
@@ -60,6 +65,7 @@
     "09:30",
     "11:30",
     "13:30",
+    "14:30",
     "15:30",
     "17:30",
     "01:30",
