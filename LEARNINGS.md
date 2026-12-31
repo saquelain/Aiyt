@@ -388,6 +388,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D32-9 | stop_levels | 01-02 07:45 | Only 1 in 1000 can beat level 3 ⏱️ | | | 3D test batch 3, `look=3d`, 1.99/5.99/8.99, 11.2s; later slot; scheduled |
 | D32-11 | rps_underdog | 01-02 08:45 | Rock Paper Scissors: 1 Scissors vs 44 Pieces ✂️ | | | scissors dip to 7, then all 45, 21.8s; scheduled |
 | D32-10 | pixel_cut | 01-01 14:30 | Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need? | | | lion, walnut table, 21.5s; scheduled |
+| D32-1 | marble_music | 01-01 12:30 | Everyone knows this song 🎵 but can you name it? | | | `mode=guess`, Auld Lang Syne for New Year's Day, graphite wall, `turns` 0.61, 23.3s; scheduled |
 
 ## What the data says so far
 

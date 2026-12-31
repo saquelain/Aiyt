@@ -663,7 +663,7 @@ def make(out, seed=1, **opts):
         "title": rng.choice(TITLES_GUESS if mode == "guess" else
                             [t.format(name=names[0]) for t in TITLES_LONG] if mode == "long" else TITLES),
         # guess: the description must not give the answer away (the replies do, run.py replies)
-        "description_extra": ("Every bounce plays one note of a famous public-domain classical melody, played by our "
+        "description_extra": ("Every bounce plays one note of a famous public-domain melody, played by our "
                               "own synth. Can you name it? Comment your answer, we reply to every one." if mode == "guess" else
                               "Every bounce plays one note. All melodies are public domain (" +
                               ", ".join(f"{SONGS[s][0]} by {SONGS[s][1]}" for s in picks) + "), played by our own synth."),
