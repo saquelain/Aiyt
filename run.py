@@ -266,11 +266,13 @@ def reply_for(answer, text, cid):
     """The channel's reply to one comment on a 'Name this song' marble Short, or None to skip it."""
     from shortsgen.formats.marble_music import SONGS, ALIASES
     name, composer = SONGS[answer][0], SONGS[answer][1]
-    hint = "it's a nursery rhyme everyone learns as a kid" if answer == "twinkle" else f"it's by {composer}"
+    folk = {"twinkle": "it's a nursery rhyme everyone learns as a kid",      # no known composer
+            "auld_lang_syne": "people sing it at midnight on New Year's Eve"}
+    hint = folk.get(answer, f"it's by {composer}")
     t = _norm(text)
     named = [k for k, al in ALIASES.items() if any(f" {_norm(x).strip()} " in t for x in al)]
     pick = zlib.crc32(cid.encode()) % 3                    # vary the wording (ids all end alike: hash the whole id)
-    full = name if answer == "twinkle" or composer in name else f"{name} by {composer}"
+    full = name if answer in folk or composer in name else f"{name} by {composer}"
     if answer in named and len(named) == 1:
         return [f"✅ Yes! It's {full} 🎹 You got it!", f"✅ Correct! {full} 🎵 Great ear!",
                 f"✅ You got it: {full} 🎹"][pick]
@@ -284,7 +286,7 @@ def reply_for(answer, text, cid):
                 f"Nope, not {other} 😄 Try again! Hint: {hint}"][pick]
     if answer == "twinkle" and " mozart " in t:
         return "Mozart wrote variations on it 😉 but what is the song called?"
-    if answer != "twinkle" and f" {composer.lower()} " in t:
+    if answer not in folk and f" {composer.lower()} " in t:
         return f"Right composer! 🎹 But which piece by {composer} is it?"
     for k, (_, c, _, _) in SONGS.items():
         if c != composer and c.split()[-1].lower() != "composer" and f" {c.lower()} " in t:

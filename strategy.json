@@ -13,17 +13,17 @@
     {
       "format": "stop_timer",
       "count": 2,
-      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (led; half of the watch-look timers get 0-1 views, 12-30), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): 3d early, led late. Batch 2 (12-30): led early, 3d late."
+      "what": "Stopwatch: 'Only 1 in 1000 can stop at X.99' (targets <= 8 do best). 3 -> 2 on 12-28: 7 of the 14 since 12-23 got no views. Vary the look (watch / led / 3d) and the language. 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (led; half of the watch-look timers get 0-1 views, 12-30), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): 3d early, led late. Batch 2 (12-30): led early, 3d late. Batch 3 (12-31): 3d early, led late. Batch 4 (01-01): led early, 3d late."
     },
     {
       "format": "stop_levels",
       "count": 2,
-      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): flat early, 3d late. Batch 2 (12-30): 3d early, flat late."
+      "what": "Stopwatch levels: 'Only 1 in 1000 can beat level N' (x.99 targets). 3D TEST, the next 4 daily batches (first one: the 12-29 daily run): of the 2 Shorts, make one with --opt look=3d and one flat (watch), and swap which of them gets the earlier slot each day. Judge from 01-04, then use the winner. Batch 1 (12-29): flat early, 3d late. Batch 2 (12-30): 3d early, flat late. Batch 3 (12-31): flat early, 3d late. Batch 4 (01-01): 3d early, flat late."
     },
     {
       "format": "rps_underdog",
       "count": 1,
-      "what": "1 piece vs 44 (built from outside research; approved 12-28). Rotate `under`. Every third day use rps_battle here instead"
+      "what": "Satisfying slot (one a day since 12-31). 1 piece vs 44, rotate `under`; from the 01-02 daily run rotate day by day: rps_underdog, flag_battle, ring_escape (balls=1 / balls=4), rps_battle, bounce_fill. Zombie only in slots from 06:00 to 17:30 UTC (it dies at 01:30)."
     },
     {
       "format": "marble_music",
@@ -33,12 +33,12 @@
     {
       "format": "flag_battle",
       "count": 0,
-      "what": "0 on 12-31 and 01-01 only (its slot goes to pause_reveal while the 2027 trend lasts); back to 1 from the 01-02 daily run. Battle slot: rotate flag_battle, zombie_outbreak, color_war day by day. Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇' Zombie: vary `people` (28-40) and `target`"
+      "what": "0 since 12-31: shares the one satisfying slot with rps_underdog (see there), because pause_reveal keeps two. Satisfying: Country Flags battle, 8 countries, straight-line elastic physics, fair coin flip on contact (owner-approved 12-21). Use --opt winner=IN on roughly half the days (owner's audience is Indian); other days pick another winner or leave it to the seed, so it's never always India. Never alter the physics or the coin flips: `winner` only searches sub-seeds. Title: 'Country flags battle ... which country takes over? Pick yours 👇' Zombie: vary `people` (28-40) and `target`"
     },
     {
       "format": "ring_escape",
       "count": 0,
-      "what": "0 on 12-31 and 01-01 only (its slot goes to pause_reveal while the 2027 trend lasts); back to 1 from the 01-02 daily run. Physics slot: alternate ring_escape (1 ball / 4-ball race) and bounce_fill day by day"
+      "what": "0 since 12-31: shares the one satisfying slot with rps_underdog (see there), because pause_reveal keeps two. Alternate 1 ball / 4-ball race."
     },
     {
       "format": "ai_learns",
@@ -48,7 +48,7 @@
     {
       "format": "pause_reveal",
       "count": 2,
-      "what": "12-31 and 01-01 daily runs only (then back to 0; the `new` slot keeps one through 01-02): D31-11 got 14.6k views / 781 likes / 72 comments in 15.6h and subscribers went 101 -> 183 in 21h (12-31 05:10 UTC). Each one a NEW theme (luck, country, month are used): new outcomes to comment, a new ball and night colour in THEMES. Give them the evening slots in India (12:30-17:30 UTC) on New Year's Eve and Day."
+      "what": "TWO a day, kept after New Year (12-31): D31-11 25.1k / 839 likes / 89 comments at 18.9h and D31-12 13.0k at 14.9h, subscribers 101 -> 197 in a day. Used themes: luck, country, month, team, pet, power; each Short needs a NEW theme (outcomes, ball, scene). 01-01 run: still 2027. From the 01-02 run EVERGREEN: no 2027, the object completes something else (the niche does it without the year: 'Pause to charge' 4.5M, 'Pause on the bite' 1.5M, snowman 0.8M; copy the mechanic, never their set). 'One is SECRET' (1 frame instead of 2) is being tested on D32-3. Best slots 13:30 and 17:30 UTC. Judge on 01-02: under 3k at 24h without the year, go back to 1."
     },
     {
       "format": "pixel_cut",

@@ -62,10 +62,22 @@ SONGS = {
     "twinkle": ("Twinkle Twinkle Little Star", "an unknown composer", 0.19, [
         (60, 2), (60, 2), (67, 2), (67, 2), (69, 2), (69, 2), (67, 4),
         (65, 2), (65, 2), (64, 2), (64, 2), (62, 2), (62, 2), (60, 4)]),
+    # traditional Scottish tune (1700s), New Year; one-song modes only (see ONE_ONLY)
+    "auld_lang_syne": ("Auld Lang Syne", "a traditional Scottish tune", 0.17, [(60, 2), (65, 3), (65, 1), (65, 2), (69, 2)]),
 }
+ONE_ONLY = {"auld_lang_syne"}   # not in the 5-song pool, so old list seeds still give the same Short
 # Longer versions for the one-song modes (owner 12-30: "increase the time of the song"; play one long
 # song; or don't name it and ask for it in the comments). Same public-domain pieces, fuller phrases.
 LONG = {
+    "auld_lang_syne": (0.165, [
+        (60, 2), (65, 3), (65, 1), (65, 2), (69, 2), (67, 3), (65, 1), (67, 2), (69, 2),
+        (65, 3), (65, 1), (69, 2), (72, 2), (74, 6), (74, 2),
+        (72, 3), (69, 1), (69, 2), (65, 2), (67, 3), (65, 1), (67, 2), (69, 2),
+        (65, 3), (62, 1), (62, 2), (60, 2), (65, 6), (74, 2),
+        (72, 3), (69, 1), (69, 2), (65, 2), (67, 3), (65, 1), (67, 2), (74, 2),
+        (72, 3), (69, 1), (69, 2), (72, 2), (74, 6), (74, 2),
+        (72, 3), (69, 1), (69, 2), (65, 2), (67, 3), (65, 1), (67, 2), (69, 2),
+        (65, 3), (62, 1), (62, 2), (60, 2), (65, 6)]),
     "fur_elise": (0.19, [
         (76, 1), (75, 1), (76, 1), (75, 1), (76, 1), (71, 1), (74, 1), (72, 1), (69, 3),
         (60, 1), (64, 1), (69, 1), (71, 3), (64, 1), (68, 1), (71, 1), (72, 3),
@@ -120,6 +132,7 @@ LONG = {
 }
 # names people may write in a comment, for the replies to "name this song" (run.py replies)
 ALIASES = {
+    "auld_lang_syne": ["auld lang syne", "old lang syne", "auld lang", "old lang", "lang syne", "should old acquaintance", "should auld acquaintance", "new year song", "purano shei", "purano sei"],
     "fur_elise": ["fur elise", "fur elisa", "fuer elise", "elise", "for elise", "for elisa"],
     "ode_to_joy": ["ode to joy", "ode of joy", "ode an die freude", "9th symphony", "ninth symphony", "symphony no 9", "symphony 9"],
     "fifth": ["5th symphony", "fifth symphony", "symphony no 5", "symphony 5", "beethoven 5"],
@@ -391,7 +404,7 @@ def make(out, seed=1, **opts):
     assert mode in MODES, f"mode must be one of {MODES}"
     one = mode != "list"                          # guess / long: one long song
     n_songs = 1 if one else int(opts.get("songs", 5))
-    pool = list(LONG) if one else list(SONGS)
+    pool = list(LONG) if one else [k for k in SONGS if k not in ONE_ONLY]
     rng.shuffle(pool)
     if opts.get("pick"):
         pool = opts["pick"].split(",")
