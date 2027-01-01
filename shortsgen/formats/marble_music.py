@@ -656,7 +656,7 @@ def make(out, seed=1, **opts):
             ts = t - end
             q, sub_q = {"guess": ("What song was it?", "comment it, we'll tell you if you're right"),
                         "long": ("Which song should it play next?", "comment a classical piece"),
-                        "age": ("So how old is your taste?", "comment the years: " + ", ".join(map(str, ages)))}.get(
+                        "age": ("So how old is your taste?", f"comment your years: {ages[0]} to {ages[-1]}" if ages else "")}.get(
                 mode, ("How many did you get?", f"comment 0 to {n_songs}"))
             kk = pop_scale(ts - 0.2, 0.35)
             if kk > 0.05:
