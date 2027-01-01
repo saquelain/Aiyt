@@ -111,6 +111,8 @@ Read this before every run. Add to it after every run.
 
 68. **Check that the run can push before uploading anything.** 01-01: GitHub gave the scheduled session read-only access (`gh api repos/saquelain/Aiyt --jq .permissions.push` said false, push answered 403), found only after 7 uploads. Without the pushed manifest the next run can't see those Shorts. Run that check in setup; if it says false, notify the owner at once. At the start of every run also compare the channel's scheduled videos with `manifest.jsonl`: a video that isn't in it came from a run that couldn't push.
 
+69. **marble_music: the marble must stay on screen in the pause between two songs.** 01-01: D33-5's last Für Elise bounce threw the marble out of the top for about 0.7 s, because the camera never went back up. Seen only in a strip at 5 frames a second, after the 90 min render; it was uploaded anyway (one short moment). The camera now rises with a high hop. Check a strip around every song change.
+
 ## Baseline (before this pipeline)
 
 - 6 public Shorts from 2026-10-21/22 (escape-the-rings physics sims, one odd-one-out) had **1–5 views each** after a day. Older narrated "What If"/history videos got 0–14 views. Older Valorant clips got 400–2,000 views, so real, watchable moments beat slideshows. Those older videos are private.
@@ -398,6 +400,9 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D32-10 | pixel_cut | 01-01 14:30 | Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need? | | | **withdrawn before airing (flat 2D knife; replaced by the 3D Blender knife)** lion, walnut table, 21.5s; scheduled |
 | D32-14 | pixel_cut | 01-01 14:30 | Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need? | | | 3D knife: lion, walnut table, 23.7s; scheduled | YpHgwLNf10I
 | D32-5 | marble_music | 01-02 03:30 | Name all 5 songs 🎵 every bounce is one note | | | 5-song list: Symphony No. 5, Mountain King, Für Elise, Ode to Joy, Nachtmusik; midnight blue wall, `turns` 0.62, 24.2s; scheduled |
+| D33-1 | marble_music | 01-02 12:30 | Can you name this song? 🎵 every bounce is one note | | | `mode=guess`, Hall of the Mountain King, dark teal tiles, `turns` 0.66, 13.4s (shorter than the others: a fast tune) |
+| D33-5 | marble_music | 01-03 03:30 | How old is your music taste? 🎵 152 or 244 years? | | | **first `mode=age`**: Mountain King 152, Brahms 159, Ode to Joy 203, Für Elise 217, Turkish March 244 years; plum wall, `turns` 0.61, 27.5s; marble off screen for ~0.7s once (Rule 69) |
+| D33-10 | pixel_cut | 01-02 14:30 | Can you guess the animal? 🔪 Wait for the face | | | **16.4s version** (was 23.7s): giraffe, face close-up, cutting mat |
 | D33-2 | stop_timer | 01-02 09:30 | Only 1 in 1000 can stop at 7.99 ⏱️ | | | 3D test batch 4, `look=led`, 1.1×, 10.7s; earlier slot |
 | D33-3 | pause_reveal | 01-02 13:30 | Pause on LOVE ❤️ Which letter is your soulmate? | | | **first evergreen theme** `love`: balloons spell LOVE, the ball is the O; 8 letters, denser crowd, 6.1s |
 | D33-4 | pause_reveal | 01-02 17:30 | Pause on HOME 🏠 Which country will you live in? | | | evergreen `home`: globe is the O; 8 countries, the crowd's faces are painted in the flag, 6.1s |

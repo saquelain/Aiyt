@@ -537,7 +537,7 @@ def make(out, seed=1, **opts):
     centres = pts - nrm * (R + rt)
     angles = np.arctan2(-nrm[:, 0], nrm[:, 1])          # tube axis along the tangent
 
-    # frames: marble position, roll, smoothed camera (never goes back up)
+    # frames: marble position, roll, smoothed camera (goes back up only for a hop out of view)
     nfr = int(dur * FPS)
     frames, roll, prev = [], 0.0, None
     cy = cx = None
@@ -548,6 +548,7 @@ def make(out, seed=1, **opts):
             roll -= (p[0] - prev[0]) / R
         prev = p
         cy = p[1] if cy is None else min(cy, cy + (p[1] - cy) * 0.14)
+        cy = max(cy, p[1] - 1.3)                  # a high hop between songs: rise with it, the marble never leaves the view
         cx = p[0] * 0.6 if cx is None else cx + (p[0] * 0.6 - cx) * 0.12   # the column fits the view: follow x gently
         frames.append([round(fi / FPS, 4), round(float(p[0]), 4), round(float(p[1]), 4), round(roll, 4),
                        round(float(cx), 4), round(float(cy), 4)])
