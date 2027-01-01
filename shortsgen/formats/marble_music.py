@@ -142,7 +142,13 @@ ALIASES = {
     "lullaby": ["brahms lullaby", "lullaby", "wiegenlied", "cradle song", "lullaby and goodnight"],
     "twinkle": ["twinkle", "little star", "abc song", "alphabet song", "baa baa", "ah vous dirai"],
 }
-MODES = ("list", "guess", "long")
+MODES = ("list", "guess", "long", "age")
+# mode=age (01-01): the 5-song list, newest first, each with its age; "how old is your music taste?" (the year the
+# piece was written or first played). Idea from the week's biggest marble Shorts (a "music age" quiz, 9.6M / 27k comments).
+YEAR = {"mountain_king": 1875, "lullaby": 1868, "ode_to_joy": 1824, "fur_elise": 1810, "fifth": 1808, "nachtmusik": 1787,
+        "turkish_march": 1783, "twinkle": 1761}
+NOW = 2027
+TITLES_AGE = ["How old is your music taste? 🎵 {a} or {b} years?"]
 WALLS = [  # wall colour, tile grid, exposure, key light, fill. Dark since 12-30: the struck bars' glow shows
     ("#2b2f3c", False, 1.0, 1.9, 0.15),     # graphite
     ("#25305c", False, 1.0, 1.9, 0.15),     # midnight blue
@@ -402,7 +408,7 @@ def make(out, seed=1, **opts):
     rng = random.Random(seed * 7349 + 5)
     mode = opts.get("mode", "list")
     assert mode in MODES, f"mode must be one of {MODES}"
-    one = mode != "list"                          # guess / long: one long song
+    one = mode in ("guess", "long")                          # guess / long: one long song
     n_songs = 1 if one else int(opts.get("songs", 5))
     pool = list(LONG) if one else [k for k in SONGS if k not in ONE_ONLY]
     rng.shuffle(pool)
@@ -415,6 +421,8 @@ def make(out, seed=1, **opts):
         r2.shuffle(head)
         pool = head + pool[n_songs:]
     picks = pool[:n_songs]
+    if mode == "age":                             # newest first, so the age climbs
+        picks.sort(key=lambda k: -YEAR[k])
     lead, gap = 0.4, 0.55                         # first note after a short drop: instruments on screen from frame 1
     notes, times, song_of, ends = [], [], [], []
     t = lead
@@ -599,6 +607,7 @@ def make(out, seed=1, **opts):
     mix.write(wav)
 
     names = [SONGS[s][0] for s in picks]
+    ages = [NOW - YEAR[s] for s in picks] if mode == "age" else []
     v = Video(out, wav, FPS)
     ctx = v.ctx
     files = sorted(os.listdir(work))
@@ -628,6 +637,9 @@ def make(out, seed=1, **opts):
             L.caption(ctx, [(names[0], L.GOLD)], y=245, size=70)
             text(ctx, "on one marble, every bounce is one note", W / 2, 310, 40, font=L.FONT,
                  col=(0.92, 0.92, 0.96), bold=False, max_w=940)
+        elif mode == "age":
+            L.caption(ctx, [("How old is your ", L.WHITE), ("music taste?", L.GOLD)], y=245, size=66)
+            text(ctx, "It's as old as the oldest song you know", W / 2, 305, 42, font=L.FONT, col=(0.92, 0.92, 0.96), bold=False)
         else:
             L.caption(ctx, [(f"{n_songs} melodies ", L.GOLD), ("everyone knows", L.WHITE)], y=245, size=66)
             text(ctx, "Can you name them all?", W / 2, 305, 44, font=L.FONT, col=(0.92, 0.92, 0.96), bold=False)
@@ -637,13 +649,14 @@ def make(out, seed=1, **opts):
             if t >= ends[si]:
                 kr = min(1.0, (t - ends[si]) / 0.25)
                 col = tuple(c1 + (c2 - c1) * min(1.0, (t - ends[si]) / 0.8) for c1, c2 in zip(L.GOLD, L.WHITE))
-                text(ctx, names[si], 175, y, 42 * (0.8 + 0.2 * kr), font=L.FONT, col=col, align="left", max_w=800)
+                text(ctx, names[si] + (f"  ·  {ages[si]} years" if ages else ""), 175, y, 42 * (0.8 + 0.2 * kr), font=L.FONT, col=col, align="left", max_w=800)
             elif si == sum(1 for e in ends if t >= e) and t >= times[0]:
                 text(ctx, "?", 175, y, 42, font=L.FONT, col=L.GOLD, align="left")
         if t >= end:
             ts = t - end
             q, sub_q = {"guess": ("What song was it?", "comment it, we'll tell you if you're right"),
-                        "long": ("Which song should it play next?", "comment a classical piece")}.get(
+                        "long": ("Which song should it play next?", "comment a classical piece"),
+                        "age": ("So how old is your taste?", "comment the years: " + ", ".join(map(str, ages)))}.get(
                 mode, ("How many did you get?", f"comment 0 to {n_songs}"))
             kk = pop_scale(ts - 0.2, 0.35)
             if kk > 0.05:
@@ -661,7 +674,8 @@ def make(out, seed=1, **opts):
         "params": {"mode": mode, "attempt": attempt, "songs": picks, "sub": sub, "vx": round(vx, 2), "drop": round(k, 2), "turns": turns, "clearance": round(clear, 2), "shortened": shortened,
                    "wall": wall[0]},
         "title": rng.choice(TITLES_GUESS if mode == "guess" else
-                            [t.format(name=names[0]) for t in TITLES_LONG] if mode == "long" else TITLES),
+                            [t.format(name=names[0]) for t in TITLES_LONG] if mode == "long" else
+                            [t.format(a=ages[0], b=ages[-1]) for t in TITLES_AGE] if mode == "age" else TITLES),
         # guess: the description must not give the answer away (the replies do, run.py replies)
         "description_extra": ("Every bounce plays one note of a famous public-domain melody, played by our "
                               "own synth. Can you name it? Comment your answer, we reply to every one." if mode == "guess" else
