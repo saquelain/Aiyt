@@ -117,6 +117,8 @@ Read this before every run. Add to it after every run.
 
 70. **A list of files to fetch must include what those files import.** 01-02: `sub_race.GAME_FILES` left out the two `vendor/utils/` modules GLTFLoader imports, so the first race made in a fresh session failed after the course search (the 12-30 session had them from its full copy). Both are in the list now. After adding a fetched dependency, run the format once from an empty `out/`.
 
+71. **Look at the thing the video is about at full size, not only at the layout.** 01-02: in `sub_race` a white and blue swirl (the marble's ribbons) covered the middle of every profile picture, while the caption said "Find yourself!". The same code made D31-25, which aired like that (7 views). Two causes: the ribbons were to be tinted by material name, but the game's materials have no names, so the tint silently never ran; and the picture sat behind the ribbons. Crop a start frame and check that a face can be recognised.
+
 ## Baseline (before this pipeline)
 
 - 6 public Shorts from 2026-10-21/22 (escape-the-rings physics sims, one odd-one-out) had **1–5 views each** after a day. Older narrated "What If"/history videos got 0–14 views. Older Valorant clips got 400–2,000 views, so real, watchable moments beat slideshows. Those older videos are private.

@@ -21,7 +21,7 @@ __in.chute.visible = false;                              // and its start chute 
 const scene = __in.scene, L = new THREE.TextureLoader(), marbles = [];
 for (const [i, r] of P.racers.entries()) {
   const o = __in.build('marble', 0); o.scale.setScalar(P.R / .22);
-  o.traverse(q => { if (!q.isMesh) return; const n = q.material.name || '';
+  o.traverse(q => { if (!q.isMesh) return; const n = (Object.entries(__in.mats).find(e => e[1] === q.material) || [''])[0];   // the game's materials have no name of their own
     if (/ribbon/i.test(n)) { q.material = q.material.clone(); const c = new THREE.Color(r.col[n.includes('white') ? 1 : n.includes('green') ? 2 : 0]); q.material.color.copy(c); q.material.emissive.copy(c); }
     q.castShadow = q.material !== __in.mats['Marble glass']; });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); ball.castShadow = true; o.add(ball);
@@ -61,7 +61,7 @@ window.renderFrame = k => {
   const f = P.frames[k], dt = last < 0 ? 0 : (k - last) / P.fps; last = k;
   for (const [i, m] of marbles.entries()) {
     const [px, py, vx, vy, vis] = f.m[i]; m.o.visible = m.g.visible = !!vis;
-    m.o.position.set(px, py, 0); m.g.position.set(px, py, P.R * .42);   // in front of the ribbons, inside the glass
+    m.o.position.set(px, py, 0); m.g.position.set(px, py, P.R * .8);   // in front of the ribbons (they reach past .42 R and covered the faces)
     if (dt) { m.o.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -vx * dt / P.R); m.o.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), -vy * dt / P.R * .3); }
     m.g.quaternion.copy(Stage.cam.quaternion);
   }
