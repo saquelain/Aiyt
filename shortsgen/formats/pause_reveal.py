@@ -52,7 +52,14 @@ HOMES = [("INDIA", "IN", 0.08), ("JAPAN", "JP", 0.94), ("USA", "US", 0.62), ("SW
          ("ITALY", "IT", 0.34), ("CANADA", "CA", 0.99), ("NORWAY", "NO", 0.58), ("SPAIN", "ES", 0.13), ("FRANCE", "FR", 0.66)]
 DOSTS = [("SABSE KANJOOS", "💸", 0.36), ("HAMESHA LATE", "⏰", 0.02), ("DRAMA QUEEN", "👑", 0.86), ("PADHAKU", "📚", 0.58),
          ("KHAANE WALA DOST", "🍕", 0.08), ("NEEND KA RAJA", "😴", 0.7), ("JUGAADU", "🔧", 0.48), ("DIL SE SACCHA", "💛", 0.13)]
-SECRET = "THE SECRET DRAGON"      # rarer: on screen for 1 frame, the others for 2
+SOULS = [("A WOLF", "🐺", 0.6), ("AN OWL", "🦉", 0.09), ("A LION", "🦁", 0.12), ("A DOLPHIN", "🐬", 0.53), ("A BUTTERFLY", "🦋", 0.56),
+         ("A FOX", "🦊", 0.05), ("A SLEEPY SLOTH", "🦥", 0.35), ("THE SECRET UNICORN", "🦄", 0.84)]
+JOBS = [("AN ASTRONAUT", "🚀", 0.66), ("A DOCTOR", "💉", 0.48), ("A YOUTUBER", "🎬", 0.0), ("A CRICKET STAR", "🏏", 0.3), ("A PILOT", "✈️", 0.55),
+        ("A SINGER", "🎤", 0.86), ("THE BIG BOSS", "👑", 0.12), ("A PRO GAMER", "🎮", 0.75)]
+FOODS = [("PIZZA", "🍕", 0.06), ("BIRYANI", "🍛", 0.11), ("A BURGER", "🍔", 0.09), ("SUSHI", "🍣", 0.97), ("NOODLES", "🍜", 0.02),
+         ("TACOS", "🌮", 0.14), ("ICE CREAM", "🍦", 0.88), ("ONLY SALAD", "🥗", 0.34)]
+SECRET = ("THE SECRET DRAGON", "THE SECRET UNICORN")      # rarer: on screen for 1 frame, the others for 2
+OWN = ("dost", "soul", "jobs", "food")    # the crowd holds up the result itself
 FLAGS = ("country", "team", "home")       # themes whose outcome is a flag
 THEMES = {
     "love": dict(items=LETTERS, word="LOVE", ask="Which letter is your soulmate?", got="Your soulmate's letter is", scene="hearts",
@@ -61,6 +68,12 @@ THEMES = {
                  title="Pause on HOME 🏠 Which country will you live in?"),
     "dost": dict(items=DOSTS, word="DOST", wait="Pause karo jab DOST bane", ask="Tum kaunse wale dost ho?", got="Tum ho...",
                  scene="camp", title="DOST pe pause karo 🤝 Tum kaunse wale dost ho?", lang="hi"),
+    "soul": dict(items=SOULS, word="SOUL", ask="Your soul animal? One is SECRET", got="Your soul animal is", scene="aurora",
+                 title="Pause on SOUL 🐺 Can you get the SECRET animal?"),
+    "jobs": dict(items=JOBS, word="JOBS", ask="Which job will you get one day?", got="One day you will be", scene="city",
+                 title="Pause on JOBS 💼 Which job will you get?"),
+    "food": dict(items=FOODS, word="FOOD", ask="What are you eating tonight?", got="Tonight you eat", scene="market",
+                 title="Pause on FOOD 🍩 What will you eat tonight?"),
     "team": dict(items=TEAMS, ask="Which football team will you get?", got="Your team is", scene="stadium",
                  title="Pause on 2027 ⚽ Which team will you get?"),
     "pet": dict(items=PETS, ask="Which pet hatches? One is SECRET", got="You hatched", scene="hills",
@@ -321,6 +334,50 @@ def _ball(ctx, x, y, a, hit, item, theme):
             ctx.arc(-R * 0.15, -R * 0.1, 2 * R, i * 2 * math.pi / 3, i * 2 * math.pi / 3 + math.pi / 3)
             ctx.close_path(); ctx.set_source_rgb(*c); ctx.fill()
         circle(ctx, -R * 0.15, -R * 0.1, R * 0.17, (1, 1, 1))
+    elif theme == "soul":                       # a glowing spirit orb with a turning paw print
+        g = cairo.RadialGradient(0, 0, 4, 0, 0, R)
+        g.add_color_stop_rgb(0, 0.9, 1, 0.97)
+        g.add_color_stop_rgb(0.6, 0.35, 0.9, 0.8)
+        g.add_color_stop_rgb(1, 0.1, 0.45, 0.6)
+        ctx.set_source(g)
+        ctx.paint()
+        for q in (0, math.pi / 2, math.pi, 3 * math.pi / 2):
+            z = math.cos(q + a)
+            if z > 0.05:
+                ctx.save(); ctx.translate(R * 0.98 * math.sin(q + a), 4); ctx.scale(z, 1)
+                for x_, y_, rx, ry in ((0, .2, .3, .25), (-.38, -.1, .12, .16), (-.14, -.34, .12, .17), (.14, -.34, .12, .17), (.38, -.1, .12, .16)):
+                    ctx.save(); ctx.translate(x_ * R, y_ * R); ctx.scale(rx * R, ry * R)
+                    ctx.new_path(); ctx.arc(0, 0, 1, 0, 7); ctx.restore()
+                    ctx.set_source_rgb(0.05, 0.25, 0.4); ctx.fill()
+                ctx.restore()
+    elif theme == "jobs":                       # a gold coin, its star turning
+        ctx.set_source_rgb(0.9, 0.56, 0.08)
+        ctx.paint()
+        circle(ctx, 0, 0, R * 0.84, (1, 0.8, 0.22))
+        ctx.rotate(a)
+        ctx.new_path()
+        for i in range(10):
+            q, b = R * (0.58 if i % 2 == 0 else 0.25), -math.pi / 2 + i * math.pi / 5
+            ctx.line_to(q * math.cos(b), q * math.sin(b))
+        ctx.close_path(); ctx.set_source_rgb(0.86, 0.5, 0.05); ctx.fill()
+    elif theme == "food":                       # an iced donut
+        ctx.set_source_rgb(0.87, 0.58, 0.28)
+        ctx.paint()
+        ctx.rotate(a)
+        ctx.new_path()
+        for i in range(61):
+            b = i * math.pi / 30
+            q = R * (0.86 + 0.06 * math.sin(7 * b))
+            ctx.line_to(q * math.cos(b), q * math.sin(b))
+        ctx.close_path(); ctx.set_source_rgb(1, 0.5, 0.72); ctx.fill()
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.set_line_width(9)
+        for i in range(16):
+            b, q = i * 2.4, R * (0.48 + 0.26 * ((i * 7) % 5) / 4)
+            x_, y_, t_ = q * math.cos(b), q * math.sin(b), i * 1.7
+            ctx.move_to(x_ - 7 * math.cos(t_), y_ - 7 * math.sin(t_)); ctx.line_to(x_ + 7 * math.cos(t_), y_ + 7 * math.sin(t_))
+            ctx.set_source_rgb(*((1, 1, 1), (1, 0.9, 0.3), (0.35, 0.8, 1), (0.5, 0.95, 0.55))[i % 4]); ctx.stroke()
+        circle(ctx, 0, 0, R * 0.34, (0.72, 0.43, 0.18))
+        circle(ctx, 0, 0, R * 0.27, INK)
     elif theme == "month":                      # a full moon
         ctx.set_source_rgb(0.98, 0.94, 0.78)
         ctx.paint()
@@ -347,7 +404,7 @@ def _ball(ctx, x, y, a, hit, item, theme):
                 ctx.rectangle(wd * math.sin(p0) + 2, y0 + 2, wd * (math.sin(p1) - math.sin(p0)) - 3, y1 - y0 - 3)
                 ctx.fill()
     ctx.restore()
-    if hit and theme in ("luck", "power", "dost"):
+    if hit and theme in ("luck", "power") + OWN:
         emoji(ctx, item[1], 0, 2, 138)
     elif hit and theme == "love":
         _heart(ctx, 0, 6, R * 0.86, (0.95, 0.13, 0.3))
@@ -376,7 +433,7 @@ def _heart(ctx, x, y, r, col):
 
 def _hatched(ctx, item):
     """The hit frame of the egg: the animal looks out of the broken shell (still an upright 0)."""
-    secret = item[0] == SECRET
+    secret = item[0] in SECRET
     circle(ctx, 0, 0, R + 9, INK)
     g = cairo.RadialGradient(0, 0, 5, 0, 0, R)
     g.add_color_stop_rgb(0, 1, 1, 0.9)
@@ -461,6 +518,58 @@ def _scene(ctx, scene, lit, hue, night, seedpts):
             ctx.set_source_rgb(*(((1, 0.5, 0.2), (0.25, 0.7, 1))[i] if lit else tone(1.35))); ctx.fill()
             ctx.move_to(x - 48 * q, y); ctx.line_to(x, y - 200 * q); ctx.line_to(x + 48 * q, y); ctx.close_path()
             ctx.set_source_rgb(*((1, 0.95, 0.6) if lit else (0.75, 0.55, 0.22))); ctx.fill()
+    elif scene == "aurora":                      # northern lights over a pine forest
+        for j in range(3):
+            base = 560 + 130 * j
+            for k_ in range(0, W, 4):             # thin columns and a soft lower edge, or it looks like steps
+                x, i = k_, k_ / 30
+                y = base + 70 * math.sin(i * 0.21 + j * 1.9) + 26 * math.sin(i * 0.5 + j)
+                h = 250 + 60 * math.sin(i * 0.33 + j * 2.2)
+                g = cairo.LinearGradient(0, y - h, 0, y)
+                c = hsv(0.4 + 0.13 * j, 0.6, 1)
+                g.add_color_stop_rgba(0, *c, 0); g.add_color_stop_rgba(0.72, *c, 0.34 if lit else 0.24); g.add_color_stop_rgba(1, *c, 0)
+                ctx.rectangle(x, y - h, 4, h); ctx.set_source(g); ctx.fill()
+        for row, (n_, q, y0, k_) in enumerate(((15, 0.75, 1330, 0.85), (10, 1.15, 1440, 0.5))):
+            for i in range(n_):
+                x = -30 + i * (W + 60) / (n_ - 1)
+                h = q * (230 + 75 * ((i * 7 + row) % 4) / 3 - 90 * math.sin(math.pi * i / (n_ - 1)) * (row == 1))
+                for j in range(4):
+                    y = y0 - h * 0.2 * j
+                    hw = q * (70 - 13 * j)
+                    ctx.move_to(x - hw, y); ctx.line_to(x, y - h * 0.4); ctx.line_to(x + hw, y); ctx.close_path()
+                    ctx.set_source_rgb(*tone(k_ + 0.06 * j)); ctx.fill()
+    elif scene == "city":                        # office towers with lit windows
+        for i, (x, w_, h) in enumerate(((-20, 150, 480), (120, 130, 390), (240, 120, 310), (350, 190, 255), (540, 190, 240), (725, 115, 320), (835, 130, 410), (955, 150, 500))):
+            y = 1420 - h
+            ctx.rectangle(x, y, w_ - 8, h + 20); ctx.set_source_rgb(*(hsv(0.52 + 0.06 * i, 0.4, 0.95) if lit else tone(0.7 + 0.25 * (i % 3)))); ctx.fill()
+            if i in (0, 7):
+                ctx.rectangle(x + w_ / 2 - 9, y - 70, 10, 70); ctx.set_source_rgb(*tone(0.4)); ctx.fill()
+                circle(ctx, x + w_ / 2 - 4, y - 74, 11, (1, 0.3, 0.3))
+            nx = int((w_ - 20) // 32)
+            for a_ in range(nx):
+                for b_ in range(int(h // 46)):
+                    on = (a_ * 5 + b_ * 3 + i * 7) % 4
+                    ctx.rectangle(x + 14 + a_ * 32, y + 18 + b_ * 46, 18, 26)
+                    ctx.set_source_rgb(*((1, 0.98, 0.75) if lit else (0.9, 0.72, 0.32) if on == 0 else tone(0.35))); ctx.fill()
+    elif scene == "market":                      # food stalls with striped awnings under a string of lanterns
+        for i in range(4):
+            x, w_ = -25 + 285 * i, 265
+            ctx.rectangle(x + 14, 1180, w_ - 28, 260); ctx.set_source_rgb(*((1, 0.9, 0.68) if lit else (0.5, 0.33, 0.14))); ctx.fill()
+            for sd in (14, w_ - 28):
+                ctx.rectangle(x + sd, 1180, 14, 260); ctx.set_source_rgb(*tone(0.3)); ctx.fill()
+            for j in range(6):
+                c = ((1, 1, 1) if j % 2 else hsv(0.0 + 0.27 * i, 0.72, 0.95)) if lit else tone(1.5 if j % 2 else 0.75)
+                u = x + j * w_ / 6
+                ctx.new_path(); ctx.move_to(x + 26 + j * (w_ - 52) / 6, 1085); ctx.line_to(x + 26 + (j + 1) * (w_ - 52) / 6, 1085)
+                ctx.line_to(u + w_ / 6, 1185); ctx.arc(u + w_ / 12, 1185, w_ / 12, 0, math.pi); ctx.close_path()
+                ctx.set_source_rgb(*c); ctx.fill()
+        ctx.new_path(); ctx.move_to(-10, 960); ctx.curve_to(W * .3, 1060, W * .7, 1060, W + 10, 960)
+        ctx.set_line_width(5); ctx.set_source_rgb(*tone(0.35)); ctx.stroke()
+        for i in range(8):
+            q = (i + 0.5) / 8
+            y = 960 + 75 * 4 * q * (1 - q) + 30
+            circle(ctx, q * W, y, 46, (1, 0.85, 0.4), 0.22)
+            circle(ctx, q * W, y, 25, (1, 0.55 + 0.25 * (i % 2), 0.3) if lit else (0.95, 0.5 + 0.2 * (i % 2), 0.22))
     elif scene == "space":
         px, py, pr = 905, 1075, 92                # a ringed planet and a small moon
         ctx.save(); ctx.translate(px, py); ctx.rotate(-0.35); ctx.scale(1.75, 0.42)
@@ -482,7 +591,8 @@ def _scene(ctx, scene, lit, hue, night, seedpts):
 STROKES = {"7": [((-62, -92), (62, -92), (-14, 94))], "L": [((-46, -92), (-46, 92), (54, 92))],
            "V": [((-62, -92), (0, 92), (62, -92))], "E": [((54, -92), (-46, -92), (-46, 92), (54, 92)), ((-46, 0), (38, 0))],
            "H": [((-54, -92), (-54, 92)), ((54, -92), (54, 92)), ((-54, 0), (54, 0))],
-           "M": [((-68, 92), (-60, -92), (0, 20), (60, -92), (68, 92))], "T": [((-62, -92), (62, -92)), ((0, -92), (0, 92))]}
+           "M": [((-68, 92), (-60, -92), (0, 20), (60, -92), (68, 92))], "T": [((-62, -92), (62, -92)), ((0, -92), (0, 92))],
+           "F": [((54, -92), (-46, -92), (-46, 92)), ((-46, 0), (38, 0))]}
 
 
 def _digit(ctx, ch, cx, cy, lit, f, cols):
@@ -496,6 +606,19 @@ def _digit(ctx, ch, cx, cy, lit, f, cols):
         elif ch == "S":
             ctx.arc_negative(cx, cy - 46, 52, -math.pi * 0.12, -math.pi * 1.5)
             ctx.arc(cx, cy + 46, 52, -math.pi * 0.5, math.pi * 0.88)
+        elif ch == "U":
+            ctx.move_to(cx - 56, cy - 92); ctx.line_to(cx - 56, cy + 36)
+            ctx.arc_negative(cx, cy + 36, 56, math.pi, 0); ctx.line_to(cx + 56, cy - 92)
+        elif ch == "O":                          # FOOD: the second O is a balloon
+            ctx.save(); ctx.translate(cx, cy); ctx.scale(66, 92); ctx.arc(0, 0, 1, 0, 7); ctx.close_path(); ctx.restore()
+        elif ch == "J":
+            ctx.move_to(cx + 44, cy - 92); ctx.line_to(cx + 44, cy + 40)
+            ctx.arc(cx - 8, cy + 40, 52, 0, math.pi)
+        elif ch == "B":
+            ctx.move_to(cx - 50, cy - 92); ctx.line_to(cx, cy - 92)
+            ctx.arc(cx + 2, cy - 46, 46, -math.pi / 2, math.pi / 2); ctx.line_to(cx - 50, cy)
+            ctx.move_to(cx, cy); ctx.arc(cx + 8, cy + 46, 46, -math.pi / 2, math.pi / 2)
+            ctx.line_to(cx - 50, cy + 92); ctx.line_to(cx - 50, cy - 92)
         elif ch == "D":
             ctx.move_to(cx - 52, cy - 92); ctx.line_to(cx - 30, cy - 92)
             ctx.curve_to(cx + 92, cy - 92, cx + 92, cy + 92, cx - 30, cy + 92)
@@ -662,11 +785,14 @@ NIGHT = {"luck": ((0.02, 0.03, 0.12), (0.09, 0.11, 0.31)), "country": ((0.01, 0.
          "month": ((0.07, 0.02, 0.13), (0.25, 0.09, 0.32)), "team": ((0.01, 0.07, 0.05), (0.04, 0.24, 0.17)),
          "pet": ((0.1, 0.04, 0.03), (0.33, 0.16, 0.1)), "power": ((0.02, 0.01, 0.07), (0.2, 0.12, 0.42)),
          "love": ((0.1, 0.01, 0.07), (0.36, 0.06, 0.22)), "home": ((0.01, 0.04, 0.14), (0.07, 0.17, 0.38)),
-         "dost": ((0.01, 0.06, 0.07), (0.05, 0.25, 0.22))}
+         "dost": ((0.01, 0.06, 0.07), (0.05, 0.25, 0.22)), "soul": ((0.01, 0.03, 0.09), (0.03, 0.17, 0.27)),
+         "jobs": ((0.03, 0.03, 0.1), (0.16, 0.16, 0.36)), "food": ((0.07, 0.02, 0.05), (0.28, 0.1, 0.13))}
 GOLD_FOIL = ((0.85, 0.42, 0.02), (1, 0.76, 0.12))
 BALLOON = {"team": ((0.55, 0.6, 0.7), (0.97, 0.98, 1)), "pet": ((0.85, 0.2, 0.35), (1, 0.45, 0.5)),   # lit digits
            "power": ((0.05, 0.5, 0.75), (0.25, 0.9, 1)), "love": ((0.8, 0.05, 0.25), (1, 0.28, 0.42)),
-           "home": ((0.85, 0.42, 0.02), (1, 0.76, 0.12)), "dost": ((0.9, 0.35, 0.05), (1, 0.62, 0.15))}
+           "home": ((0.85, 0.42, 0.02), (1, 0.76, 0.12)), "dost": ((0.9, 0.35, 0.05), (1, 0.62, 0.15)),
+           "soul": ((0.1, 0.5, 0.55), (0.45, 1, 0.88)), "jobs": ((0.12, 0.35, 0.8), (0.35, 0.68, 1)),
+           "food": ((0.85, 0.2, 0.45), (1, 0.5, 0.7))}
 
 
 def _sky(ctx, lit, hue, rng_stars, night):
@@ -784,7 +910,7 @@ def make(out, seed=1, **opts):
     for f in range(total):
         bx, by, ti = at(f)
         item = items[ti]
-        lit = hits[ti] <= f < hits[ti] + (1 if item[0] == SECRET else HOLD)
+        lit = hits[ti] <= f < hits[ti] + (1 if item[0] in SECRET else HOLD)
         hue = item[2]
         if lit:
             bx, by = sx, SLOT_Y
@@ -827,7 +953,7 @@ def make(out, seed=1, **opts):
         # crowd
         look = (bx, by)
         code = item[1] if theme in FLAGS else None
-        held = item[1] if theme == "dost" else T.get("held")
+        held = item[1] if theme in OWN else T.get("held")
         kw = dict(code=code, held=held, paint=evergreen)
         for i, (x, y, s) in enumerate(far):
             _animal(ctx, *cast[(i * 5 + 2) % 8], x, y, s, lit, look, 1 if lit else 0.15, None, i + ti + 1, **kw)
@@ -899,7 +1025,7 @@ def make(out, seed=1, **opts):
                               "mein batao kya aaya 👇" if T.get("lang") == "hi" else
                               f"{n} different results are hiding in this loop. Pause when the ball becomes the "
                               f"{'O of ' + word if evergreen else '0 of 2027'} and comment which one you got 👇")
-                             + (" The secret one is there for a single frame." if theme == "pet" else ""),
+                             + (" The secret one is there for a single frame." if any(i[0] in SECRET for i in items) else ""),
         "tags": ["pause challenge", "pause game", "which one will you get", "pause and see what you get"]
                 + ([f"pause on {word.lower()}", theme] if evergreen else
                    ["pause on 2027", "2027", "new year 2027", "happy new year 2027", "new year challenge"]),

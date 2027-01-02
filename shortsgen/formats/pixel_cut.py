@@ -45,7 +45,7 @@ INTRO, HOLD, REVEAL = 0.4, 0.4, 2.8
 # animal -> iNaturalist photo (CC0), observation, square crop (centre x, centre y as fractions; side as a
 # fraction of the short side). "a"/"an" for the caption.
 ANIMALS = {
-    "red panda": dict(id=523438207, ext="jpg", obs=290949501, crop=(0.5, 0.42, 1.0), art="a"),
+    "red panda": dict(id=523438207, ext="jpg", obs=290949501, crop=(0.38, 0.30, 0.62), art="a"),
     "capybara": dict(id=235001414, ext="jpg", obs=137581633, crop=(0.5, 0.45, 1.0), art="a"),
     "tiger": dict(id=673051195, ext="jpg", obs=368498398, crop=(0.47, 0.5, 1.0), art="a"),
     "hippo": dict(id=57201706, ext="jpg", obs=36204497, crop=(0.62, 0.5, 0.85), art="a"),
