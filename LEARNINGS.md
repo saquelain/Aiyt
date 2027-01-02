@@ -426,6 +426,8 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D34-7 | pause_reveal | 01-04 07:45 | Pause on FOOD 🍩 What will you eat tonight? | | | **third pause slot**, evergreen `food`: a donut is the O, night market, 6.1s |
 | D34-9 | sub_race | 01-04 08:45 | 45 subscribers, 1 winner 🏆 find yourself! comment JOIN | | | **second race**: 45 racers (18 in the first), 22 lead changes, teal tiles, 28.2s; first one with readable profile pictures (Rule 71) and every start row in view |
 | D34-8 | pixel_cut | 01-03 14:30 | Can you guess the animal? 🔪 Wait for the sleepy face | | | red panda, tight face crop (0.62), walnut table, 16.4s |
+| D34-1 | marble_music | 01-03 12:30 | Name this song in the comments 🎵 | | | `mode=guess`, Turkish March, graphite wall, `turns` 0.65, 12.8s (a fast tune) |
+| D34-10 | marble_music | 01-04 03:30 | 5 melodies everyone knows 🎵 can you name them all? | | | 5-song list: Twinkle, Für Elise, Mountain King, Nachtmusik, Ode to Joy; dark teal tiles, `turns` 0.61, 27.2s |
 
 ## What the data says so far
 
