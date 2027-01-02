@@ -79,7 +79,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GAME = os.path.join(ROOT, "out", "fallintune")
 CAPTURE = os.path.join(ROOT, "shortsgen", "race3d", "capture.js")
 GAME_FILES = ["js/stage.js", "js/sim.js", "shared/3d/three.js", "shared/3d/studio.js", "shared/3d/vendor/three.min.js",
-              "shared/3d/vendor/loaders/GLTFLoader.js", "shared/3d/vendor/meshopt_decoder.js", "assets/pieces.glb"] + \
+              "shared/3d/vendor/loaders/GLTFLoader.js", "shared/3d/vendor/utils/BufferGeometryUtils.js",
+              "shared/3d/vendor/utils/SkeletonUtils.js", "shared/3d/vendor/meshopt_decoder.js", "assets/pieces.glb"] + \
              [f"assets/{w}{s}.webp" for w in WALL_NAMES for s in ("", "-n")]
 TITLES = [
     "{n} subscribers race 🏁 are you in it? comment JOIN",

@@ -115,6 +115,8 @@ Read this before every run. Add to it after every run.
 
 69. **marble_music: the marble must stay on screen in the pause between two songs.** 01-01: D33-5's last Für Elise bounce threw the marble out of the top for about 0.7 s, because the camera never went back up. Seen only in a strip at 5 frames a second, after the 90 min render; it was uploaded anyway (one short moment). The camera now rises with a high hop. Check a strip around every song change.
 
+70. **A list of files to fetch must include what those files import.** 01-02: `sub_race.GAME_FILES` left out the two `vendor/utils/` modules GLTFLoader imports, so the first race made in a fresh session failed after the course search (the 12-30 session had them from its full copy). Both are in the list now. After adding a fetched dependency, run the format once from an empty `out/`.
+
 ## Baseline (before this pipeline)
 
 - 6 public Shorts from 2026-10-21/22 (escape-the-rings physics sims, one odd-one-out) had **1–5 views each** after a day. Older narrated "What If"/history videos got 0–14 views. Older Valorant clips got 400–2,000 views, so real, watchable moments beat slideshows. Those older videos are private.
