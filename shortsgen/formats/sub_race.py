@@ -420,7 +420,9 @@ def _camera(sim, n):
     frames, finish = sim["frames"], sim.get("finish", -1e9)
     asp = (ROOM_Y1 - ROOM_Y0) / W
     k = 1 - math.exp(-CAM_RATE / FPS)
-    hw, cy, out = HW0, -0.55, []
+    # start high enough to show every row of a big field under the caption (01-02: 45 racers, top rows hidden)
+    top = float(frames[0][:, 1].max()) + R + 0.1
+    hw, cy, out = HW0, max(-0.55, top - HW0 * asp), []
     for fi, fr in enumerate(frames):
         t = fi / FPS
         if t > sim["release"] + 0.2:
@@ -708,7 +710,7 @@ def make(out, seed=1, **opts):
         else:
             cap = [("The podium ", L.WHITE), ("is set!", L.GOLD)]
         L.caption(ctx, cap, size=64)
-        for p_ in range(3):
+        for p_ in range(3) if t >= rel else ():                  # nothing over the faces during 'Find yourself!'
             cx, cy = W / 2 + (p_ - 1) * 250, 345
             if p_ < len(fin):
                 kk = pop_scale(t - done[fin[p_]], 0.3)
