@@ -423,6 +423,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D34-2 | stop_timer | 01-04 06:00 | Only 1 in 1000 can stop at 6.99 ⏱️ | | | `look=3d`, 1.0×, 10.3s |
 | D34-7 | pause_reveal | 01-04 07:45 | Pause on FOOD 🍩 What will you eat tonight? | | | **third pause slot**, evergreen `food`: a donut is the O, night market, 6.1s |
 | D34-9 | sub_race | 01-04 08:45 | 45 subscribers, 1 winner 🏆 find yourself! comment JOIN | | | **second race**: 45 racers (18 in the first), 22 lead changes, teal tiles, 28.2s; first one with readable profile pictures (Rule 71) and every start row in view |
+| D34-8 | pixel_cut | 01-03 14:30 | Can you guess the animal? 🔪 Wait for the sleepy face | | | red panda, tight face crop (0.62), walnut table, 16.4s |
 
 ## What the data says so far
 
