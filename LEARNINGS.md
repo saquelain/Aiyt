@@ -422,6 +422,7 @@ Day 1 tests six formats at once, one each, at different times, to find a directi
 | D34-4 | stop_levels | 01-04 01:30 | Only 1 in 1000 can beat level 3 ⏱️ | | | flat, 2.99/5.99/7.99, 11.2s; the only levels Short of the day |
 | D34-2 | stop_timer | 01-04 06:00 | Only 1 in 1000 can stop at 6.99 ⏱️ | | | `look=3d`, 1.0×, 10.3s |
 | D34-7 | pause_reveal | 01-04 07:45 | Pause on FOOD 🍩 What will you eat tonight? | | | **third pause slot**, evergreen `food`: a donut is the O, night market, 6.1s |
+| D34-9 | sub_race | 01-04 08:45 | 45 subscribers, 1 winner 🏆 find yourself! comment JOIN | | | **second race**: 45 racers (18 in the first), 22 lead changes, teal tiles, 28.2s; first one with readable profile pictures (Rule 71) and every start row in view |
 
 ## What the data says so far
 
