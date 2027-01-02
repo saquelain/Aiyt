@@ -37,9 +37,10 @@ TS = 1024                   # board texture size (px), 8 px per final cell
 M = 28                      # texture margin, room for the halves to push apart
 CELL = TS // N
 # seconds per cut on each level (level k has 2^(k-1) vertical cuts, then as many horizontal ones)
-PACE = [0.66, 0.46, 0.28, 0.15, 0.08, 0.042, 0.023]
-TURN = 0.26                 # extra time when the knife turns from columns to rows (or back)
-INTRO, HOLD, REVEAL = 0.6, 0.55, 3.2
+# 01-01: 23.7 s -> ~16 s; the niche's biggest this week (2.6-4.8M) all last 15 s
+PACE = [0.52, 0.34, 0.19, 0.095, 0.05, 0.026, 0.0135]
+TURN = 0.18                 # extra time when the knife turns from columns to rows (or back)
+INTRO, HOLD, REVEAL = 0.4, 0.4, 2.8
 
 # animal -> iNaturalist photo (CC0), observation, square crop (centre x, centre y as fractions; side as a
 # fraction of the short side). "a"/"an" for the caption.
@@ -51,7 +52,7 @@ ANIMALS = {
     "koala": dict(id=334142508, ext="jpg", obs=190585782, crop=(0.55, 0.42, 0.75), art="a"),
     "penguin": dict(id=108375608, ext="jpeg", obs=67126473, crop=(0.45, 0.5, 1.0), art="a"),
     "owl": dict(id=119330691, ext="jpeg", obs=73117506, crop=(0.66, 0.5, 1.0), art="an"),
-    "giraffe": dict(id=110379206, ext="jpg", obs=68205321, crop=(0.42, 0.4, 0.85), art="a"),
+    "giraffe": dict(id=110379206, ext="jpg", obs=68205321, crop=(0.47, 0.42, 0.68), art="a"),
     "zebra": dict(id=96190867, ext="jpg", obs=60169953, crop=(0.48, 0.5, 1.0), art="a"),
     "raccoon": dict(id=22029254, ext="jpg", obs=14764500, crop=(0.48, 0.5, 1.0), art="a"),
     "toucan": dict(id=551650760, ext="jpg", obs=305929612, crop=(0.5, 0.5, 1.0), art="a"),
@@ -68,6 +69,7 @@ THEMES = {   # the table under the board
     "walnut": dict(base=(0.30, 0.18, 0.10), line=(0.20, 0.11, 0.06), kind="wood"),
 }
 TITLES = [
+    "Can you guess the animal? 🔪 Wait for the face",
     "Every cut adds pixels 🔪 at which cut did you get the animal?",
     "Guess the animal 🔪 1 pixel to 16,384 · how many cuts did you need?",
     "Name the animal before the knife finishes 🔪 comment your cut",
